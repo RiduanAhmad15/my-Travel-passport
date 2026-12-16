@@ -165,7 +165,23 @@ async function loadPassport() {
   S.owner = d.owner; S.stamps = d.stamps;
   if (S.viewEmail === S.me.email) checkNewAchievements();
 }
+
+/* ---------- Flying plane on page change (v1.2.0) ---------- */
+let planeBusy = false;
+function flyPlane(dir = 1) {
+  if (planeBusy || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  planeBusy = true;
+  const y = 18 + Math.random() * 40; // % of viewport height
+  const el = document.createElement('div');
+  el.className = 'fly-plane' + (dir < 0 ? ' rev' : '');
+  el.style.setProperty('--y', y + 'vh');
+  el.innerHTML = `<span class="fp-trail"></span><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M62 30c0-2-2-3-4-3H40L24 6h-6l8 21H13l-5-7H3l3 12-3 12h5l5-7h13l-8 21h6l16-21h18c2 0 4-1 4-3z" fill="#fff8e7" stroke="#7a2234" stroke-width="2.4" stroke-linejoin="round"/><path d="M44 30h10" stroke="#7a2234" stroke-width="2" stroke-linecap="round"/></svg>`;
+  document.body.append(el);
+  el.addEventListener('animationend', () => { el.remove(); planeBusy = false; }, { once: true });
+  setTimeout(() => { el.remove(); planeBusy = false; }, 2200);
+}
 function go(view) {
+  if (S.view && S.view !== view) flyPlane(1);
   S.view = view;
   $$('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
   if (location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
@@ -547,6 +563,7 @@ function goPage(i, animate = true) {
   const book = $('#book'), cur = $('#page'); if (!cur) return;
   if (animate && i === S.page) return;
   if (animate) {
+    flyPlane(i > S.page ? 1 : -1);
     const clone = cur.cloneNode(true); clone.removeAttribute('id'); clone.classList.add('flip', i > S.page ? 'next' : 'prev');
     book.append(clone); clone.addEventListener('animationend', () => clone.remove());
   }

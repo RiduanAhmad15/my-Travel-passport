@@ -434,7 +434,7 @@ function renderHome() {
       ${GUILLOCHE}
       <div class="dp-head">
         <svg class="dp-emblem" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" fill="none" stroke="currentColor" stroke-width="5"/><ellipse cx="60" cy="60" rx="20" ry="44" fill="none" stroke="currentColor" stroke-width="4"/><path d="M16 60h88M22 38h76M22 82h76" stroke="currentColor" stroke-width="4" fill="none"/></svg>
-        <div class="dp-title"><b>FAMILY TRAVEL PASSPORT</b><span>PASPORT PENGEMBARA KELUARGA · TPF</span></div>
+        <div class="dp-title"><b>MY TRAVEL PASSPORT</b><span>MY TRAVEL STAMPS · PASPORT PERJALANAN SAYA</span></div>
         <div class="dp-type">P<small>TYPE</small></div>
       </div>
       <div class="dp-body">

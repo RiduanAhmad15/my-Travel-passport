@@ -1,6 +1,6 @@
 # ✈️ My Travel Passport ❄️
 
-A family travel passport app. Each country gets its own page, and each place visited shows up as an ink stamp you flip through. Every place can hold visit years, one photo and a short note.
+A personal travel passport app. Each country gets its own page, and each place visited shows up as an ink stamp you flip through. Every place can hold visit years, one photo and a short note.
 
 **Developed by MohdRiduan · v1.2.0 (themed stamps edition)**
 Live: https://my-travel-passport.listedin.org

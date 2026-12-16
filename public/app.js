@@ -1,0 +1,776 @@
+/* my-Travel-passport · v1.0.1 · Developed by MohdRiduan */
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const enc = encodeURIComponent;
+const APP_URL = 'https://my-travel-passport.listedin.org';
+const CONT = { AS: 'Asia', EU: 'Europe', AF: 'Africa', NA: 'North America', SA: 'South America', OC: 'Oceania', AN: 'Antarctica' };
+const CONT_ORDER = ['AS', 'EU', 'AF', 'NA', 'SA', 'OC'];
+const RANGES = ['1970-1980', '1980-1990', '1990-2000', '2000-2010', '2010-2025'];
+const YEARS = Array.from({ length: 29 }, (_, i) => String(2000 + i));
+const S = { me: null, catalog: null, cByCode: {}, view: 'home', viewEmail: null, owner: null, stamps: [], members: [], page: 0 };
+
+const flag = (c) => (c && /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map((x) => 127397 + x.charCodeAt(0))) : '🏳️');
+const hash = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+const fmtDate = (t) => (t ? new Date(t).toLocaleDateString('en-SG', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+const words = (s) => (String(s || '').trim().match(/\S+/g) || []).length;
+const yearKey = (y) => parseInt(String(y).split('-')[0], 10);
+const sortYears = (ys) => [...ys].sort((a, b) => yearKey(a) - yearKey(b) || a.length - b.length);
+const cname = (code) => S.cByCode[code]?.name || code;
+const displayName = (u) => (u && (u.name || u.email)) || '';
+const passNo = (email) => 'TP' + hash(email).toString(36).toUpperCase().padStart(7, '0').slice(0, 7);
+
+/* ---------- Snow ❄ ---------- */
+const Snow = (() => {
+  const c = $('#snow'), x = c.getContext('2d');
+  let W, H, D, fl = [], on = true, raf;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mk = (init) => ({ x: Math.random() * W, y: init ? Math.random() * H : -10 * D, r: (Math.random() * 2.4 + 0.8) * D, s: (Math.random() * 0.7 + 0.3) * D, w: Math.random() * 6.28, o: Math.random() * 0.5 + 0.35 });
+  function size() { D = devicePixelRatio || 1; W = c.width = innerWidth * D; H = c.height = innerHeight * D; const n = Math.round(Math.min(150, innerWidth / 8) * (reduce ? 0.3 : 1)); fl = Array.from({ length: n }, () => mk(true)); }
+  function tick() {
+    x.clearRect(0, 0, W, H);
+    for (const f of fl) {
+      f.y += f.s; f.w += 0.012; f.x += Math.sin(f.w) * 0.45 * D;
+      if (f.y > H + 10) Object.assign(f, mk(false));
+      x.beginPath(); x.fillStyle = `rgba(255,255,255,${f.o})`; x.arc(f.x, f.y, f.r, 0, 6.283); x.fill();
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  function set(v) {
+    on = v; cancelAnimationFrame(raf); c.style.display = on ? '' : 'none'; if (on) tick();
+    try { localStorage.setItem('tp_snow', on ? '1' : '0'); } catch {}
+    $('#snowToggle')?.classList.toggle('off', !on);
+  }
+  addEventListener('resize', size); size();
+  let pref = '1'; try { pref = localStorage.getItem('tp_snow') ?? '1'; } catch {}
+  set(pref !== '0');
+  return { toggle: () => set(!on) };
+})();
+
+/* ---------- API ---------- */
+async function api(path, opts = {}) {
+  const o = { method: opts.method || 'GET', headers: { 'X-TP': '1' }, credentials: 'same-origin' };
+  if (opts.body !== undefined) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(opts.body); }
+  const r = await fetch('/api' + path, o);
+  let d = {}; try { d = await r.json(); } catch {}
+  if (!r.ok) {
+    if (r.status === 401 && !opts.quiet) showAuth('password');
+    if (r.status === 403 && d.error === 'Please set a new password first') showAuth('setpw');
+    throw new Error(d.error || 'Something went wrong');
+  }
+  return d;
+}
+
+/* ---------- UI helpers ---------- */
+function toast(msg, err) { const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg; $('#toasts').append(t); setTimeout(() => t.remove(), 3600); }
+function openModal(html) { $('#modalCard').innerHTML = '<button class="modal-x" data-act="close" aria-label="Close">×</button>' + html; $('#modal').classList.remove('hidden'); }
+function closeModal() { $('#modal').classList.add('hidden'); $('#modalCard').innerHTML = ''; }
+$('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
+async function busy(btn, fn) { if (btn) btn.disabled = true; try { return await fn(); } catch (e) { toast(e.message, true); } finally { if (btn) btn.disabled = false; } }
+const confirmBox = (msg) => window.confirm(msg);
+
+/* ---------- Auth ---------- */
+let authMode = 'password';
+function showAuth(mode) { if (mode) authMode = mode; $('#app').classList.add('hidden'); $('#auth').classList.remove('hidden'); closeModal(); renderAuth(); }
+function renderAuth() {
+  const p = $('#authPage');
+  if (authMode === 'setpw') {
+    p.innerHTML = `<h1>Set up your passport</h1><p class="sub">Choose the name shown on your passport and a new password.</p>
+      <form id="setpwForm" autocomplete="on">
+        <div class="field"><label for="spName">Your display name</label><input class="input" id="spName" maxlength="40" required value="${esc(S.me?.name || '')}" placeholder="e.g. Aisyah"></div>
+        <div class="field"><label for="spPw">New password</label><input class="input" id="spPw" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters"></div>
+        <div class="field"><label for="spPw2">Confirm password</label><input class="input" id="spPw2" type="password" minlength="8" required autocomplete="new-password"></div>
+        <button class="btn btn-primary btn-block" type="submit">Save & open my passport</button>
+        <p class="form-msg" id="authMsg"></p>
+      </form>
+      <p class="hint">Signed in as <b>${esc(S.me?.email || '')}</b>. You can change your name later from the 👤 menu.</p>`;
+    return;
+  }
+  const hints = {
+    password: 'First time here? Tap <b>Family PIN</b> and enter the 8-digit PIN the admin gave you.',
+    pin: 'Each PIN works once. Right after, you’ll set your own password and display name.',
+    forgot: 'Your request goes to the admin, who will send you a new 8-digit Family PIN.',
+  };
+  p.innerHTML = `<h1>Welcome aboard ✈️</h1><p class="sub">Open your passport to continue.</p>
+    <div class="seg" role="tablist">
+      <button type="button" data-mode="password" class="${authMode === 'password' ? 'on' : ''}">Password</button>
+      <button type="button" data-mode="pin" class="${authMode === 'pin' ? 'on' : ''}">Family PIN</button>
+      <button type="button" data-mode="forgot" class="${authMode === 'forgot' ? 'on' : ''}">Forgot?</button>
+    </div>
+    <form id="authForm" autocomplete="on">
+      <div class="field"><label for="aEmail">Email</label><input class="input" id="aEmail" type="email" required autocomplete="username" placeholder="you@gmail.com"></div>
+      ${authMode === 'password' ? `<div class="field"><label for="aPw">Password</label><input class="input" id="aPw" type="password" required autocomplete="current-password"></div>` : ''}
+      ${authMode === 'pin' ? `<div class="field"><label for="aPin">8-digit Family PIN</label><input class="input pin-input" id="aPin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required autocomplete="one-time-code" placeholder="••••••••"></div>` : ''}
+      <button class="btn btn-primary btn-block" type="submit">${{ password: 'Open passport', pin: 'Continue with PIN', forgot: 'Request a new PIN' }[authMode]}</button>
+      <p class="form-msg" id="authMsg"></p>
+    </form>
+    <p class="hint">${hints[authMode]}</p>`;
+  try { const last = localStorage.getItem('tp_email'); if (last) $('#aEmail').value = last; } catch {}
+}
+$('#authPage').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) { authMode = b.dataset.mode; renderAuth(); } });
+$('#authPage').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = $('#authMsg'); const btn = e.target.querySelector('button[type=submit]'); msg.className = 'form-msg'; msg.textContent = '';
+  btn.disabled = true;
+  try {
+    if (e.target.id === 'setpwForm') {
+      const name = $('#spName').value.trim(), pw = $('#spPw').value, pw2 = $('#spPw2').value;
+      if (!name) throw new Error('Please enter your display name');
+      if (pw !== pw2) throw new Error('Passwords don’t match');
+      await api('/change-password', { method: 'POST', body: { password: pw, name } });
+      S.me.must_change = false; S.me.name = name; toast('Welcome, ' + name + '! 🎉'); startApp(); return;
+    }
+    const email = $('#aEmail').value.trim().toLowerCase();
+    try { localStorage.setItem('tp_email', email); } catch {}
+    if (authMode === 'forgot') {
+      await api('/reset-request', { method: 'POST', body: { email } });
+      msg.className = 'form-msg ok'; msg.textContent = 'Request sent. The admin will send you a new PIN — then use the Family PIN tab.'; return;
+    }
+    const d = authMode === 'pin'
+      ? await api('/pin-login', { method: 'POST', body: { email, pin: $('#aPin').value }, quiet: true })
+      : await api('/login', { method: 'POST', body: { email, password: $('#aPw').value }, quiet: true });
+    S.me = d.user;
+    if (S.me.must_change) showAuth('setpw'); else startApp();
+  } catch (err) { msg.className = 'form-msg'; msg.textContent = err.message; }
+  finally { btn.disabled = false; }
+});
+
+/* ---------- App ---------- */
+async function boot() {
+  try { const d = await api('/me', { quiet: true }); S.me = d.user; if (S.me.must_change) return showAuth('setpw'); startApp(); }
+  catch { showAuth('password'); }
+}
+async function startApp() {
+  $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden');
+  const admin = S.me.role === 'admin';
+  $$('.admin-only').forEach((b) => b.classList.toggle('hidden', !admin));
+  S.viewEmail = S.me.email; S.page = 0;
+  $('#main').innerHTML = '<p class="empty" style="color:#9fb0cd">Opening your passport…</p>';
+  try {
+    await loadCatalog();
+    if (admin) S.members = (await api('/members')).members;
+    await loadPassport();
+  } catch (e) { toast(e.message, true); return; }
+  const v = location.hash.slice(1);
+  go(['home', 'passport', 'rewards', 'map', 'admin'].includes(v) && (v !== 'admin' || admin) ? v : 'home');
+}
+async function loadCatalog() {
+  S.catalog = await api('/catalog');
+  S.cByCode = Object.fromEntries(S.catalog.countries.map((c) => [c.code, c]));
+}
+async function loadPassport() {
+  const d = await api('/passport?email=' + enc(S.viewEmail));
+  S.owner = d.owner; S.stamps = d.stamps;
+  if (S.viewEmail === S.me.email) checkNewAchievements();
+}
+function go(view) {
+  S.view = view;
+  $$('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
+  if (location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
+  renderViewingBar(); render();
+  window.scrollTo({ top: 0 });
+}
+function render() {
+  const fn = { home: renderHome, passport: renderPassport, rewards: renderRewards, map: renderMap, admin: renderAdmin }[S.view];
+  fn && fn();
+}
+function renderViewingBar() {
+  const bar = $('#viewing');
+  if (S.me.role !== 'admin' || S.view === 'admin') { bar.classList.add('hidden'); return; }
+  bar.classList.remove('hidden');
+  bar.innerHTML = `<div class="bar">👁 Viewing passport of
+    <select id="viewSel" aria-label="Choose passport">${S.members.map((m) => `<option value="${esc(m.email)}" ${m.email === S.viewEmail ? 'selected' : ''}>${esc(m.name || m.email)}${m.email === S.me.email ? ' (me)' : ''}</option>`).join('')}</select>
+    ${S.viewEmail !== S.me.email ? '<button class="btn btn-gold btn-sm" data-act="view-self">Back to mine</button>' : ''}</div>`;
+}
+async function setViewEmail(email) {
+  S.viewEmail = email; S.page = 0;
+  await busy(null, loadPassport); renderViewingBar(); render();
+}
+const isMine = () => S.viewEmail === S.me.email;
+const ownerName = () => displayName(S.owner);
+
+/* ---------- Stats & achievements ---------- */
+function stats(stamps = S.stamps) {
+  const cs = new Set(), ct = new Set(), c26 = new Set(); let p26 = 0, photos = 0;
+  for (const s of stamps) {
+    cs.add(s.country_code); if (s.continent) ct.add(s.continent);
+    if (s.years.includes('2026')) { c26.add(s.country_code); p26++; }
+    if (s.photo_v) photos++;
+  }
+  return { countries: cs.size, places: stamps.length, continents: ct, cont: ct.size, c26: c26.size, p26, photos };
+}
+const ACH = [
+  { id: 'p1', ico: '🛂', t: 'First Stamp', d: 'Stamp your very first place', k: 'places', n: 1 },
+  { id: 'p20', ico: '🏙️', t: 'City Hopper', d: 'Visit 20 places', k: 'places', n: 20 },
+  { id: 'cont3', ico: '🗺️', t: 'Tri-Continental', d: 'Cover 3 continents', k: 'cont', n: 3 },
+  { id: 'c10', ico: '🌍', t: 'Globe Trotter', d: 'Visit 10 countries', k: 'countries', n: 10 },
+  { id: 'y26', ico: '❄️', t: '2026 Explorer', d: 'Stamp 5 places in 2026', k: 'p26', n: 5 },
+  { id: 'p40', ico: '🎒', t: 'Wanderer', d: 'Visit 40 places', k: 'places', n: 40 },
+  { id: 'p60', ico: '🚆', t: 'Rail Rider', d: 'Visit 60 places', k: 'places', n: 60 },
+  { id: 'c25', ico: '✈️', t: 'Jet Setter', d: 'Visit 25 countries', k: 'countries', n: 25 },
+  { id: 'p80', ico: '🧭', t: 'Pathfinder', d: 'Visit 80 places', k: 'places', n: 80 },
+  { id: 'p100', ico: '💯', t: 'Century Club', d: 'Visit 100 places', k: 'places', n: 100 },
+  { id: 'cont6', ico: '🌏', t: 'Six Continents', d: 'Cover all 6 inhabited continents', k: 'cont', n: 6 },
+  { id: 'c50', ico: '🌐', t: 'World Explorer', d: 'Visit 50 countries', k: 'countries', n: 50 },
+  { id: 'p150', ico: '⛵', t: 'Voyager', d: 'Visit 150 places', k: 'places', n: 150 },
+  { id: 'p200', ico: '🏔️', t: 'Trailblazer', d: 'Visit 200 places', k: 'places', n: 200 },
+  { id: 'p300', ico: '👑', t: 'Travel Legend', d: 'Visit 300 places', k: 'places', n: 300 },
+];
+const unlocked = (st) => ACH.filter((a) => st[a.k] >= a.n);
+function rankTitle(st) { const u = unlocked(st); return u.length ? u[u.length - 1].t : 'Rookie Traveller'; }
+function nextGoal(st) {
+  const left = ACH.filter((a) => st[a.k] < a.n).sort((a, b) => (a.n - st[a.k]) / a.n - (b.n - st[b.k]) / b.n);
+  return left[0] || null;
+}
+function checkNewAchievements() {
+  const key = 'tp_ach_' + S.me.email, ids = unlocked(stats()).map((a) => a.id);
+  let seen = null; try { seen = JSON.parse(localStorage.getItem(key) || 'null'); } catch {}
+  if (seen) ids.filter((i) => !seen.includes(i)).forEach((i, n) => { const a = ACH.find((x) => x.id === i); setTimeout(() => toast(`🏆 Achievement unlocked: ${a.ico} ${a.t}!`), 400 + n * 900); });
+  try { localStorage.setItem(key, JSON.stringify(ids)); } catch {}
+}
+
+/* ---------- Stamp visuals ---------- */
+const SHAPES = ['circle', 'rect', 'oval', 'hex'];
+function yearLabel(ys) { const s = sortYears(ys); return s.length === 1 ? s[0] : `${s[s.length - 1]} · ${s.length}×`; }
+function stampHTML(s, i = 0) {
+  const h = hash(s.id + s.city);
+  const shape = SHAPES[h % 4], ink = (h >> 3) % 5 + 1, rot = ((h >> 6) % 25) - 12;
+  return `<button class="stamp s-${shape} ink-${ink}" style="--r:${rot}deg;--d:${(i * 0.07).toFixed(2)}s" data-act="open-stamp" data-id="${s.id}" aria-label="${esc(s.city)} stamp">
+    <span class="face"><span class="st-top">${esc(s.country_code)} ✈ ARRIVED</span><span class="st-city">${esc(s.city)}</span><span class="st-yr">${esc(yearLabel(s.years))}</span></span>
+    ${s.photo_v ? '<span class="cam" aria-label="has photo">📷</span>' : ''}</button>`;
+}
+const globeWM = `<svg class="page-wm" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" stroke-width="3"/><ellipse cx="60" cy="60" rx="26" ry="56" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4 60h112M12 32h96M12 88h96" stroke="currentColor" stroke-width="3" fill="none"/></svg>`;
+
+/* ---------- Home (data page) ---------- */
+function mrz(o, st) {
+  const nm = (o.name || o.email.split('@')[0]).toUpperCase().normalize('NFKD').replace(/[^A-Z ]/g, '').trim().replace(/\s+/g, '<');
+  const l1 = ('P<TPF' + nm + '<<').padEnd(44, '<').slice(0, 44);
+  const l2 = (passNo(o.email) + '<' + 'C' + String(st.countries).padStart(3, '0') + 'P' + String(st.places).padStart(3, '0') + 'K' + st.cont + '<<TPF2026').padEnd(44, '<').slice(0, 44);
+  return esc(l1) + '<br>' + esc(l2);
+}
+function renderHome() {
+  const o = S.owner, st = stats(), name = displayName(o);
+  const latest = [...S.stamps].sort((a, b) => b.updated_at - a.updated_at);
+  const ng = nextGoal(st);
+  $('#main').innerHTML = `<div class="view">
+    <h2 class="h-title">${isMine() ? `Welcome back, ${esc(name)} ✈️` : `Passport of ${esc(name)}`}<small>${esc(rankTitle(st))}</small></h2>
+    <div class="datapage paper">
+      <div class="dp-head"><span>FAMILY TRAVEL PASSPORT</span><span>P · TPF</span></div>
+      <div class="dp-body">
+        <div class="avatar">${esc(initials(name))}</div>
+        <div class="dp-fields">
+          <div class="dp-f"><span>Name</span><b>${esc(name)}</b></div>
+          <div class="dp-f"><span>Passport No.</span><b>${passNo(o.email)}</b></div>
+          <div class="dp-f"><span>Type</span><b>P — Family Traveller</b></div>
+          <div class="dp-f"><span>Date of issue</span><b>${fmtDate(o.created_at)}</b></div>
+          <div class="dp-f"><span>Latest stamp</span><b>${latest[0] ? esc(latest[0].city) + ' ' + flag(latest[0].country_code) : '—'}</b></div>
+          <div class="dp-f"><span>Rank</span><b>${esc(rankTitle(st))}</b></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n">${st.countries}</div><div class="l">Countries visited</div></div>
+        <div class="stat"><div class="n">${st.places}</div><div class="l">Places visited</div></div>
+        <div class="stat"><div class="n">${st.cont}<small style="font-size:1rem">/6</small></div><div class="l">Continents</div></div>
+        <div class="stat y26"><div class="n">${st.c26}</div><div class="l">Countries in 2026</div></div>
+        <div class="stat y26"><div class="n">${st.p26}</div><div class="l">Places in 2026</div></div>
+        <div class="stat"><div class="n">${st.photos}</div><div class="l">Photos</div></div>
+      </div>
+      <div class="conts">${CONT_ORDER.map((c) => `<span class="cont ${st.continents.has(c) ? 'on' : ''}">${st.continents.has(c) ? '✓ ' : ''}${CONT[c]}</span>`).join('')}</div>
+      <div class="mrz">${mrz(o, st)}</div>
+    </div>
+    ${ng ? `<div class="next-card"><b>Next reward:</b> ${ng.ico} ${esc(ng.t)} — ${esc(ng.d)}<div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (st[ng.k] / ng.n) * 100).toFixed(0)}%"></div></div><small style="color:#9fb0cd">${st[ng.k]} / ${ng.n}</small></div>` : ''}
+    <div class="section">
+      <h3 class="h-title" style="font-size:1.05rem">Recent stamps</h3>
+      ${latest.length ? `<div class="paper" style="border-radius:16px;padding:18px"><div class="recent">${latest.slice(0, 6).map(stampHTML).join('')}</div></div>`
+        : `<div class="next-card">No stamps yet. <button class="btn btn-gold btn-sm" data-act="add-stamp">+ Add your first stamp</button></div>`}
+    </div>
+  </div>`;
+}
+
+/* ---------- Passport flip-book ---------- */
+function pages() {
+  const by = {};
+  for (const s of S.stamps) (by[s.country_code] ||= []).push(s);
+  const codes = Object.keys(by).sort((a, b) => cname(a).localeCompare(cname(b)));
+  return [{ type: 'owner' }, ...codes.map((c) => ({ type: 'country', code: c, stamps: by[c].sort((a, b) => a.city.localeCompare(b.city)) })), { type: 'blank' }];
+}
+function pageHTML(pg, i, total) {
+  const no = `<div class="page-no">— ${String(i + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')} —</div>`;
+  if (pg.type === 'owner') {
+    const st = stats();
+    return `${globeWM}<div class="owner-page">
+      <div class="meta" style="letter-spacing:.3em;font-size:.72rem;color:var(--muted)">THIS PASSPORT BELONGS TO</div>
+      <div class="avatar" style="width:110px;height:136px;font-size:2.4rem">${esc(initials(ownerName()))}</div>
+      <div class="big">${esc(ownerName())}</div>
+      <div style="font-family:var(--mono);letter-spacing:.2em;color:var(--muted)">${passNo(S.owner.email)}</div>
+      <div class="chips" style="justify-content:center"><span class="chip static">🌍 ${st.countries} countries</span><span class="chip static">📍 ${st.places} places</span><span class="chip static">🧭 ${st.cont} continents</span></div>
+      <p style="color:var(--muted);font-size:.86rem;margin-top:14px">${total > 2 ? 'Flip the page to see your stamps ▶' : 'Your stamp pages are empty — add your first stamp!'}</p>
+    </div>${no}`;
+  }
+  if (pg.type === 'blank') {
+    return `${globeWM}<div class="blank-page"><div class="visa">V I S A S</div><div style="font-size:3rem">🛫</div>
+      <p>Been somewhere new? Stamp a new country or place.</p>
+      <button class="btn btn-primary" data-act="add-stamp">+ Add stamp</button></div>${no}`;
+  }
+  const c = S.cByCode[pg.code] || { name: pg.code, continent: '' };
+  return `${globeWM}<div class="pg-head"><span class="flag">${flag(pg.code)}</span>
+      <div><h2>${esc(c.name)}</h2><div class="meta">${esc(CONT[c.continent] || '')} · ${pg.stamps.length} place${pg.stamps.length > 1 ? 's' : ''}</div></div>
+      <div class="tools"><button class="btn btn-ghost btn-sm" data-act="add-stamp" data-code="${esc(pg.code)}" title="Add a place in ${esc(c.name)}">+ Place</button>
+      <button class="btn btn-danger btn-sm" data-act="del-country" data-code="${esc(pg.code)}" title="Remove this country page">🗑</button></div></div>
+    <div class="pg-sub"><span>ENTRY · ${esc(pg.code)}</span><span>${esc(sortYears([...new Set(pg.stamps.flatMap((s) => s.years))]).slice(-3).join(' · '))}</span></div>
+    <div class="stamp-grid">${pg.stamps.map(stampHTML).join('')}</div>${no}`;
+}
+function renderPassport() {
+  const P = pages(); S.page = Math.min(S.page, P.length - 1);
+  $('#main').innerHTML = `<div class="view book-wrap">
+    <h2 class="h-title" style="align-self:flex-start">🛂 ${isMine() ? 'My Passport' : esc(ownerName()) + '’s Passport'}<small>${stats().countries} countries · ${stats().places} places</small></h2>
+    <div class="book" id="book"><div class="page paper" id="page"></div></div>
+    <div class="book-nav"><button class="nav-btn" data-act="pg-prev" aria-label="Previous page">◀</button><span id="pgCount"></span><button class="nav-btn" data-act="pg-next" aria-label="Next page">▶</button></div>
+    <div class="page-index" id="pgIndex"></div>
+  </div>
+  <button class="btn btn-primary fab" data-act="add-stamp">+ Add stamp</button>`;
+  goPage(S.page, false);
+  const book = $('#book'); let sx = null;
+  book.addEventListener('pointerdown', (e) => { sx = e.clientX; });
+  book.addEventListener('pointerup', (e) => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 50) goPage(S.page + (dx < 0 ? 1 : -1)); });
+}
+function goPage(i, animate = true) {
+  const P = pages(); i = Math.max(0, Math.min(P.length - 1, i));
+  const book = $('#book'), cur = $('#page'); if (!cur) return;
+  if (animate && i === S.page) return;
+  if (animate) {
+    const clone = cur.cloneNode(true); clone.removeAttribute('id'); clone.classList.add('flip', i > S.page ? 'next' : 'prev');
+    book.append(clone); clone.addEventListener('animationend', () => clone.remove());
+  }
+  S.page = i; cur.innerHTML = pageHTML(P[i], i, P.length);
+  $('#pgCount').textContent = `${i + 1} / ${P.length}`;
+  $('#pgIndex').innerHTML = P.map((p, n) => `<button data-act="pg-go" data-n="${n}" class="${n === i ? 'on' : ''}" title="${p.type === 'country' ? esc(cname(p.code)) : p.type === 'owner' ? 'Owner page' : 'New page'}">${p.type === 'country' ? flag(p.code) : p.type === 'owner' ? '👤' : '➕'}</button>`).join('');
+}
+document.addEventListener('keydown', (e) => {
+  if (S.view !== 'passport' || !$('#modal').classList.contains('hidden') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+  if (e.key === 'ArrowRight') goPage(S.page + 1); if (e.key === 'ArrowLeft') goPage(S.page - 1);
+});
+
+/* ---------- Stamp detail ---------- */
+function openStamp(id) {
+  const s = S.stamps.find((x) => x.id === +id); if (!s) return;
+  openModal(`<h3>${flag(s.country_code)} ${esc(s.city)}</h3>
+    <div style="color:var(--muted);font-size:.86rem">${esc(s.country_name || cname(s.country_code))} · ${esc(CONT[s.continent] || '')}</div>
+    <div class="photo-box">${s.photo_v ? `<img src="/api/photo/${s.id}?v=${s.photo_v}" alt="Photo of ${esc(s.city)}">` : '<div>📷 No photo yet</div>'}</div>
+    <div class="field"><label>Visited</label><div class="chips">${sortYears(s.years).map((y) => `<span class="chip static on">${esc(y)}</span>`).join('')}</div></div>
+    ${s.note ? `<div class="note-view">“${esc(s.note)}”</div>` : ''}
+    <div class="row" style="margin-top:14px">
+      <label class="btn btn-gold btn-sm">📷 ${s.photo_v ? 'Replace photo' : 'Add photo'}<input type="file" accept="image/*" class="hidden" data-photo="${s.id}"></label>
+      ${s.photo_v ? `<button class="btn btn-ghost btn-sm" data-act="photo-del" data-id="${s.id}">Remove photo</button>` : ''}
+      <button class="btn btn-ghost btn-sm" data-act="edit-stamp" data-id="${s.id}">✏️ Edit</button>
+      <button class="btn btn-danger btn-sm" data-act="del-stamp" data-id="${s.id}">🗑 Remove stamp</button>
+    </div>`);
+}
+async function compressImage(file) {
+  if (!file.type.startsWith('image/')) throw new Error('Please choose an image');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not read this image')); i.src = url; });
+    const max = 1280, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    let q = 0.82, data = c.toDataURL('image/jpeg', q);
+    while (data.length > 1_200_000 && q > 0.4) { q -= 0.12; data = c.toDataURL('image/jpeg', q); }
+    return data;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function uploadPhoto(id, file) {
+  const data = await compressImage(file);
+  await api('/photo/' + id, { method: 'PUT', body: { data } });
+}
+
+/* ---------- Add / edit stamp form ---------- */
+function countryOptions(sel) {
+  const act = S.catalog.countries.filter((c) => c.active);
+  return CONT_ORDER.map((ct) => {
+    const list = act.filter((c) => c.continent === ct); if (!list.length) return '';
+    return `<optgroup label="${CONT[ct]}">${list.map((c) => `<option value="${c.code}" ${c.code === sel ? 'selected' : ''}>${flag(c.code)} ${esc(c.name)}</option>`).join('')}</optgroup>`;
+  }).join('');
+}
+function cityOptions(code, sel) {
+  const list = S.catalog.places[code] || [];
+  const mine = new Set(S.stamps.filter((s) => s.country_code === code).map((s) => s.city));
+  if (!list.length) return '<option value="">No places listed yet</option>';
+  return '<option value="">Choose a place…</option>' + list.map((p) => `<option value="${esc(p.name)}" ${p.name === sel ? 'selected' : ''}>${esc(p.name)}${mine.has(p.name) ? ' ✓ stamped' : ''}</option>`).join('');
+}
+function openStampForm({ id, code } = {}) {
+  const s = id ? S.stamps.find((x) => x.id === +id) : null;
+  const ys = new Set(s?.years || []); const admin = S.me.role === 'admin';
+  const chip = (y) => `<button type="button" class="chip ${ys.has(y) ? 'on' : ''}" data-act="yr" data-y="${y}">${y}</button>`;
+  openModal(`<h3>${s ? 'Edit stamp' : 'New stamp 🛂'}</h3>
+    <p style="color:var(--muted);font-size:.86rem;margin:0 0 14px">${isMine() ? 'Your passport' : 'Passport of ' + esc(ownerName())}</p>
+    <form id="stampForm" data-id="${s ? s.id : ''}">
+    ${s ? `<div class="field"><label>Place</label><div><b>${flag(s.country_code)} ${esc(s.city)}</b>, ${esc(cname(s.country_code))}</div></div>`
+      : `<div class="field"><label for="fCountry">Country</label><select class="input" id="fCountry"><option value="">Choose a country…</option>${countryOptions(code)}</select></div>
+         <div class="field"><label for="fCity">Place / city</label><select class="input" id="fCity" ${code ? '' : 'disabled'}>${code ? cityOptions(code) : '<option value="">Choose a country first</option>'}</select>
+           <div style="margin-top:6px"><button type="button" class="linkish" data-act="req-toggle">${admin ? '➕ Add a new place to this country' : 'Place not listed? Ask the admin to add it'}</button></div>
+           <div id="reqBox" class="row hidden" style="margin-top:8px"><input class="input" id="reqName" maxlength="60" placeholder="Place name" style="flex:1"><button type="button" class="btn btn-ghost btn-sm" data-act="req-send">${admin ? 'Add' : 'Send request'}</button></div>
+         </div>`}
+      <div class="field"><label>When did you go? Pick one or more</label>
+        <div class="chips">${RANGES.map(chip).join('')}</div>
+        <div class="year-grid" style="margin-top:8px">${YEARS.map(chip).join('')}</div></div>
+      <div class="field"><label for="fNote">Short note (optional)</label>
+        <textarea class="input" id="fNote" rows="3" maxlength="400" placeholder="A favourite memory, in 50 words or less…">${esc(s?.note || '')}</textarea>
+        <div class="counter" id="fCount">${words(s?.note)}/50 words</div></div>
+      ${s ? '' : '<div class="field"><label for="fPhoto">Photo (optional · 1 per place)</label><input type="file" accept="image/*" id="fPhoto" class="input"></div>'}
+      <p class="form-msg" id="fMsg"></p>
+      <div class="row end"><button type="button" class="btn btn-ghost" data-act="close">Cancel</button><button type="submit" class="btn btn-primary">${s ? 'Save changes' : 'Stamp it! 🛂'}</button></div>
+    </form>`);
+}
+$('#modalCard').addEventListener('input', (e) => {
+  if (e.target.id === 'fNote') { const n = words(e.target.value); const c = $('#fCount'); c.textContent = `${n}/50 words`; c.classList.toggle('bad', n > 50); }
+});
+$('#modalCard').addEventListener('change', async (e) => {
+  if (e.target.id === 'fCountry') { const sel = $('#fCity'); sel.disabled = !e.target.value; sel.innerHTML = e.target.value ? cityOptions(e.target.value) : '<option value="">Choose a country first</option>'; }
+  if (e.target.dataset.photo && e.target.files[0]) {
+    const id = +e.target.dataset.photo; toast('Uploading photo…');
+    await busy(null, async () => { await uploadPhoto(id, e.target.files[0]); await loadPassport(); toast('Photo saved 📷'); openStamp(id); render(); });
+  }
+  if (e.target.id === 'catCountry') renderCatalogPlaces();
+});
+$('#modalCard').addEventListener('submit', async (e) => {
+  if (e.target.id === 'stampForm') {
+    e.preventDefault();
+    const msg = $('#fMsg'), btn = e.target.querySelector('[type=submit]');
+    const years = $$('#stampForm .chip.on[data-y]').map((b) => b.dataset.y), note = $('#fNote').value.trim(), id = e.target.dataset.id;
+    msg.textContent = '';
+    if (!years.length) { msg.textContent = 'Pick at least one year or range.'; return; }
+    if (words(note) > 50) { msg.textContent = 'Keep the note to 50 words or fewer.'; return; }
+    btn.disabled = true;
+    try {
+      if (id) {
+        await api('/stamps/' + id, { method: 'PUT', body: { years, note } });
+        toast('Stamp updated ✨'); closeModal(); await loadPassport(); render(); return;
+      }
+      const code = $('#fCountry').value, city = $('#fCity').value;
+      if (!code || !city) throw new Error('Choose a country and a place.');
+      const r = await api('/stamps', { method: 'POST', body: { email: S.viewEmail, country_code: code, city, years, note } });
+      const file = $('#fPhoto')?.files[0];
+      if (file) { try { await uploadPhoto(r.id, file); } catch (er) { toast('Stamp saved, but photo failed: ' + er.message, true); } }
+      toast(r.merged ? 'Already stamped — visit years merged ✨' : `Stamped! ${flag(code)} ${city}`);
+      closeModal(); await loadPassport();
+      if (S.view === 'passport') { const n = pages().findIndex((p) => p.code === code); S.page = Math.max(0, n); }
+      render();
+    } catch (er) { msg.textContent = er.message; } finally { btn.disabled = false; }
+  }
+  if (e.target.id === 'nameForm') {
+    e.preventDefault();
+    const name = $('#nmName').value.trim(), email = e.target.dataset.email;
+    await busy(e.target.querySelector('[type=submit]'), async () => {
+      await api('/profile', { method: 'PUT', body: { name, email } });
+      if (email === S.me.email) S.me.name = name;
+      if (S.me.role === 'admin') S.members = (await api('/members')).members;
+      await loadPassport(); closeModal(); toast('Name updated'); renderViewingBar(); render();
+    });
+  }
+  if (e.target.id === 'pwForm') {
+    e.preventDefault();
+    const cur = $('#pwCur').value, pw = $('#pwNew').value, pw2 = $('#pwNew2').value;
+    if (pw !== pw2) return toast('Passwords don’t match', true);
+    await busy(e.target.querySelector('[type=submit]'), async () => { await api('/change-password', { method: 'POST', body: { current: cur, password: pw, name: S.me.name } }); closeModal(); toast('Password changed 🔐'); });
+  }
+});
+
+/* ---------- Account ---------- */
+function openAccount() {
+  openModal(`<h3>👤 ${esc(S.me.name || S.me.email)}</h3><p style="color:var(--muted);margin:0 0 16px">${esc(S.me.email)} · <span class="tag ${S.me.role === 'admin' ? 'admin' : ''}">${esc(S.me.role)}</span></p>
+    <div class="row"><button class="btn btn-ghost" data-act="edit-name" data-email="${esc(S.me.email)}">✏️ Change display name</button>
+    <button class="btn btn-ghost" data-act="change-pw">🔐 Change password</button>
+    <button class="btn btn-danger" data-act="logout">Log out</button></div>
+    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v1.0.1</p>`);
+}
+function openNameForm(email) {
+  const u = email === S.me.email ? S.me : S.members.find((m) => m.email === email) || S.owner;
+  openModal(`<h3>Display name</h3><form id="nameForm" data-email="${esc(email)}">
+    <div class="field"><label for="nmName">Name shown on the passport</label><input class="input" id="nmName" maxlength="40" required value="${esc(u?.name || '')}"></div>
+    <div class="row end"><button type="button" class="btn btn-ghost" data-act="close">Cancel</button><button class="btn btn-primary" type="submit">Save</button></div></form>`);
+}
+function openPwForm() {
+  openModal(`<h3>Change password</h3><form id="pwForm">
+    <div class="field"><label for="pwCur">Current password</label><input class="input" id="pwCur" type="password" required autocomplete="current-password"></div>
+    <div class="field"><label for="pwNew">New password</label><input class="input" id="pwNew" type="password" minlength="8" required autocomplete="new-password"></div>
+    <div class="field"><label for="pwNew2">Confirm new password</label><input class="input" id="pwNew2" type="password" minlength="8" required autocomplete="new-password"></div>
+    <div class="row end"><button type="button" class="btn btn-ghost" data-act="close">Cancel</button><button class="btn btn-primary" type="submit">Change</button></div></form>`);
+}
+
+/* ---------- Rewards ---------- */
+function renderRewards() {
+  const st = stats(), name = ownerName(), u = unlocked(st);
+  $('#main').innerHTML = `<div class="view">
+    <h2 class="h-title">🏆 ${isMine() ? 'My Rewards' : esc(name) + '’s Rewards'}<small>${u.length} of ${ACH.length} unlocked</small></h2>
+    <div class="profile-card">
+      <div class="pc-avatar">${esc(initials(name))}</div>
+      <div class="pc-body">
+        <div class="pc-title">${esc(name)} <button class="icon-btn" style="width:30px;height:30px;font-size:.8rem;vertical-align:middle" data-act="edit-name" data-email="${esc(S.owner.email)}" aria-label="Edit name">✏️</button></div>
+        <div class="pc-rank">★ ${esc(rankTitle(st))}</div>
+        <div class="pc-stats"><div><b>${st.countries}</b><span>Countries</span></div><div><b>${st.places}</b><span>Places</span></div><div><b>${st.cont}</b><span>Continents</span></div><div><b>${st.p26}</b><span>In 2026</span></div></div>
+      </div>
+    </div>
+    <div class="ach-grid">${ACH.map((a) => { const on = st[a.k] >= a.n; return `<div class="ach ${on ? 'on' : ''}">
+      <div class="ico">${a.ico}</div><div class="t">${esc(a.t)}</div><div class="d">${esc(a.d)}</div>
+      ${on ? '<div class="badge">✓ UNLOCKED</div>' : `<div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (st[a.k] / a.n) * 100).toFixed(0)}%"></div></div><div class="d">${st[a.k]} / ${a.n}</div>`}
+    </div>`; }).join('')}</div>
+    <p style="color:#9fb0cd;font-size:.82rem;margin-top:16px">Repeat visits to the same place count once, and places in the same country count as one country.</p>
+  </div>`;
+}
+
+/* ---------- Map ---------- */
+let WORLD = null;
+const loadScript = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load map library')); document.head.append(s); });
+async function renderMap() {
+  const st = stats(); const byCountry = {};
+  for (const s of S.stamps) (byCountry[s.country_code] ||= []).push(s.city);
+  const codes = Object.keys(byCountry).sort((a, b) => cname(a).localeCompare(cname(b)));
+  $('#main').innerHTML = `<div class="view">
+    <h2 class="h-title">🗺️ ${isMine() ? 'My Travel Map' : esc(ownerName()) + '’s Map'}<small>${st.countries} countries highlighted · pinch or scroll to zoom</small></h2>
+    <div class="map-card" id="mapCard"><p class="empty" style="color:#9fb0cd;padding:40px;text-align:center">Loading world map… 🌍</p></div>
+    <div class="legend"><span><i class="sw" style="background:linear-gradient(135deg,#f6dc93,#d1a24a)"></i>Visited</span><span><i class="sw" style="background:#26385d"></i>Not yet</span><span>📍 pin = visited country</span></div>
+    <div class="country-chips">${codes.map((c) => `<span>${flag(c)} ${esc(cname(c))} · ${byCountry[c].length}</span>`).join('') || '<span>No countries yet — add a stamp to light up the map!</span>'}</div>
+  </div>`;
+  try {
+    if (!window.d3) await loadScript('https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js');
+    if (!window.topojson) await loadScript('https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js');
+    if (!WORLD) WORLD = await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json')).json();
+  } catch (e) { $('#mapCard').innerHTML = `<p class="empty" style="padding:30px;color:#f3b6b0">${esc(e.message)}</p>`; return; }
+  if (S.view !== 'map') return;
+  const d3 = window.d3, W = 960, H = 500;
+  const visitedNum = new Map();
+  for (const c of codes) { const cc = S.cByCode[c]; if (cc?.iso_num) visitedNum.set(String(cc.iso_num).padStart(3, '0'), c); }
+  const feats = topojson.feature(WORLD, WORLD.objects.countries).features;
+  const proj = d3.geoNaturalEarth1().fitExtent([[6, 6], [W - 6, H - 6]], { type: 'Sphere' }), path = d3.geoPath(proj);
+  const card = $('#mapCard'); card.innerHTML = '';
+  const svg = d3.select(card).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'World map of visited countries');
+  const defs = svg.append('defs');
+  const g1 = defs.append('linearGradient').attr('id', 'gold').attr('x1', 0).attr('y1', 0).attr('x2', 1).attr('y2', 1);
+  g1.append('stop').attr('offset', '0%').attr('stop-color', '#f8e3a4'); g1.append('stop').attr('offset', '100%').attr('stop-color', '#cf9d43');
+  svg.append('path').datum({ type: 'Sphere' }).attr('d', path).attr('fill', '#0f2342');
+  const g = svg.append('g');
+  g.append('path').datum(d3.geoGraticule10()).attr('d', path).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.06)').attr('stroke-width', 0.5);
+  const tip = document.createElement('div'); tip.className = 'map-tip hidden'; card.append(tip);
+  const showTip = (ev, text) => { const r = card.getBoundingClientRect(); tip.textContent = text; tip.style.left = (ev.clientX - r.left) + 'px'; tip.style.top = (ev.clientY - r.top) + 'px'; tip.classList.remove('hidden'); };
+  g.selectAll('path.c').data(feats).join('path').attr('class', 'c').attr('d', path)
+    .attr('fill', (d) => (visitedNum.has(String(d.id)) ? 'url(#gold)' : '#26385d'))
+    .attr('stroke', '#0c1830').attr('stroke-width', 0.4)
+    .on('pointermove click', (ev, d) => { const code = visitedNum.get(String(d.id)); showTip(ev, code ? `${flag(code)} ${cname(code)} · ${byCountry[code].length} place${byCountry[code].length > 1 ? 's' : ''}` : (d.properties?.name || '')); })
+    .on('pointerleave', () => tip.classList.add('hidden'));
+  const pins = codes.map((c) => S.cByCode[c]).filter((c) => c && c.lat != null && c.lng != null);
+  const pg = g.append('g');
+  const pin = pg.selectAll('g').data(pins).join('g').attr('transform', (c) => `translate(${proj([c.lng, c.lat])})`)
+    .on('pointermove click', (ev, c) => showTip(ev, `${flag(c.code)} ${c.name} · ${byCountry[c.code].length} place${byCountry[c.code].length > 1 ? 's' : ''}`));
+  pin.append('circle').attr('r', 7).attr('fill', 'rgba(255,213,107,.25)').append('animate').attr('attributeName', 'r').attr('values', '4;10;4').attr('dur', '2.6s').attr('repeatCount', 'indefinite');
+  pin.append('circle').attr('class', 'dot').attr('r', 3.6).attr('fill', '#ffd56b').attr('stroke', '#7a2234').attr('stroke-width', 1.4);
+  svg.call(d3.zoom().scaleExtent([1, 10]).translateExtent([[0, 0], [W, H]]).on('zoom', (ev) => {
+    g.attr('transform', ev.transform);
+    pin.attr('transform', (c) => `translate(${proj([c.lng, c.lat])}) scale(${1 / ev.transform.k})`);
+  }));
+}
+
+/* ---------- Admin ---------- */
+async function renderAdmin() {
+  $('#main').innerHTML = '<p class="empty" style="color:#9fb0cd">Loading admin…</p>';
+  let d; try { d = await api('/admin/overview'); } catch (e) { return; }
+  S.admin = d;
+  const memberOpts = d.users.map((u) => `<option value="${esc(u.email)}">${esc(u.name || u.email)}</option>`).join('');
+  const status = (u) => (!u.has_pw ? '<span class="tag warn">Needs PIN</span>' : u.must_change ? '<span class="tag warn">Setting up</span>' : '<span class="tag">Active</span>');
+  $('#main').innerHTML = `<div class="view">
+    <h2 class="h-title">🛡️ Admin<small>Members, PINs, resets & the places catalog</small></h2>
+
+    <div class="card"><h3>👪 Members <span class="count-pill">${d.users.length}</span></h3>
+      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Name</th><th class="hide-sm">Email</th><th>🌍</th><th>📍</th><th>Status</th><th></th></tr></thead><tbody>
+      ${d.users.map((u) => `<tr><td><b>${esc(u.name || '—')}</b> ${u.role === 'admin' ? '<span class="tag admin">admin</span>' : ''}</td><td class="hide-sm">${esc(u.email)}</td><td>${u.countries}</td><td>${u.places}</td><td>${status(u)}</td>
+        <td><div class="row" style="flex-wrap:nowrap"><button class="btn btn-ghost btn-sm" data-act="admin-view" data-email="${esc(u.email)}" title="View passport">👁</button>
+        <button class="btn btn-ghost btn-sm" data-act="admin-pin" data-email="${esc(u.email)}" title="Send a PIN">🔑</button>
+        <button class="btn btn-ghost btn-sm" data-act="edit-name" data-email="${esc(u.email)}" title="Rename">✏️</button>
+        ${u.email !== S.me.email ? `<button class="btn btn-danger btn-sm" data-act="admin-remove" data-email="${esc(u.email)}" title="Remove member">✕</button>` : ''}</div></td></tr>`).join('')}
+      </tbody></table></div>
+      <form id="addMember" class="row" style="margin-top:14px"><input class="input" id="amEmail" type="email" placeholder="new.member@gmail.com" required style="flex:2;min-width:180px">
+        <input class="input" id="amName" placeholder="Name" maxlength="40" style="flex:1;min-width:110px">
+        <select class="input" id="amRole" style="flex:0 0 120px"><option value="member">Member</option><option value="admin">Admin</option></select>
+        <button class="btn btn-primary" type="submit">Invite</button></form>
+    </div>
+
+    <div class="card"><h3>🔁 Password reset requests <span class="count-pill">${d.resets.length}</span></h3>
+      ${d.resets.length ? d.resets.map((r) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid #ece2c9;padding:8px 0">
+        <div><b>${esc(r.name || r.email)}</b><br><small style="color:var(--muted)">${esc(r.email)} · ${fmtDate(r.created_at)}</small></div>
+        <div class="row"><button class="btn btn-primary btn-sm" data-act="reset-approve" data-id="${r.id}">Approve & send PIN</button><button class="btn btn-ghost btn-sm" data-act="reset-reject" data-id="${r.id}">Reject</button></div></div>`).join('') : '<p class="empty">No pending requests.</p>'}
+    </div>
+
+    <div class="card"><h3>🔑 Family PINs</h3>
+      <p style="margin:0 0 10px;color:var(--muted);font-size:.88rem">PINs are 8 digits, work once and expire after 14 days. Generate a set of 8 for anyone invited, or one PIN tied to a single member.</p>
+      <div class="row"><select class="input" id="pinFor" style="flex:1;min-width:200px"><option value="">Any invited member (set of 8)</option>${memberOpts}</select>
+        <button class="btn btn-gold" data-act="pin-gen">Generate</button></div>
+      <h4 style="margin:16px 0 6px;font-size:.8rem;letter-spacing:.12em;color:var(--muted)">RECENT & ACTIVE PINS</h4>
+      ${d.pins.length ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>PIN</th><th>For</th><th class="hide-sm">Expires</th><th>Status</th><th></th></tr></thead><tbody>
+        ${d.pins.map((p) => { const st = p.used_at ? `Used by ${esc(p.used_by)}` : p.revoked ? 'Revoked' : p.expires_at < d.now ? 'Expired' : 'Active';
+          return `<tr><td style="font-family:var(--mono)">••••••${esc(p.hint)}</td><td>${esc(p.email || 'Anyone invited')}</td><td class="hide-sm">${fmtDate(p.expires_at)}</td><td><span class="tag ${st === 'Active' ? 'admin' : ''}">${st}</span></td>
+          <td>${st === 'Active' ? `<button class="btn btn-ghost btn-sm" data-act="pin-revoke" data-id="${p.id}">Revoke</button>` : ''}</td></tr>`; }).join('')}
+      </tbody></table></div>` : '<p class="empty">No PINs yet.</p>'}
+    </div>
+
+    <div class="card"><h3>📍 Place requests <span class="count-pill">${d.placeReqs.length}</span></h3>
+      ${d.placeReqs.length ? d.placeReqs.map((r) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid #ece2c9;padding:8px 0">
+        <div>${flag(r.country_code)} <b>${esc(r.name)}</b>, ${esc(r.country_name || r.country_code)}<br><small style="color:var(--muted)">from ${esc(r.email)}</small></div>
+        <div class="row"><button class="btn btn-primary btn-sm" data-act="preq-approve" data-id="${r.id}">Add to list</button><button class="btn btn-ghost btn-sm" data-act="preq-reject" data-id="${r.id}">Reject</button></div></div>`).join('') : '<p class="empty">No requests.</p>'}
+    </div>
+
+    <div class="card"><h3>🌍 Countries & places catalog</h3>
+      <div class="row"><select class="input" id="catCountry" style="flex:1">${S.catalog.countries.map((c) => `<option value="${c.code}">${flag(c.code)} ${esc(c.name)}${c.active ? '' : ' (removed)'}</option>`).join('')}</select></div>
+      <div id="catPlaces"></div>
+      <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">➕ Add a new country</summary>
+        <form id="addCountry" style="margin-top:10px"><div class="grid2">
+          <input class="input" id="acName" placeholder="Country name" required maxlength="60">
+          <input class="input" id="acCode" placeholder="ISO code, 2 letters (e.g. SG)" required maxlength="2">
+          <select class="input" id="acCont">${CONT_ORDER.map((c) => `<option value="${c}">${CONT[c]}</option>`).join('')}<option value="AN">Antarctica</option></select>
+          <input class="input" id="acNum" placeholder="ISO numeric (optional, for the map)" maxlength="3">
+          <input class="input" id="acLat" placeholder="Latitude (optional)"><input class="input" id="acLng" placeholder="Longitude (optional)">
+        </div><button class="btn btn-primary" type="submit" style="margin-top:10px">Add country</button></form></details>
+    </div>
+  </div>`;
+  renderCatalogPlaces();
+}
+function renderCatalogPlaces() {
+  const code = $('#catCountry')?.value; if (!code) return;
+  const c = S.cByCode[code], list = S.catalog.places[code] || [];
+  $('#catPlaces').innerHTML = `<div class="place-chips">${list.map((p) => `<span>${esc(p.name)}<button data-act="cat-del-place" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">×</button></span>`).join('') || '<span class="empty">No places yet</span>'}</div>
+    <form id="addPlace" class="row"><input class="input" id="apName" placeholder="New place in ${esc(c.name)}" maxlength="60" required style="flex:1"><button class="btn btn-gold" type="submit">Add place</button>
+    ${c.active ? `<button type="button" class="btn btn-danger" data-act="cat-del-country" data-code="${code}">Remove country</button>` : `<button type="button" class="btn btn-ghost" data-act="cat-restore-country" data-code="${code}">Restore country</button>`}</form>`;
+}
+document.addEventListener('submit', async (e) => {
+  const f = e.target;
+  if (f.id === 'addMember') {
+    e.preventDefault();
+    await busy(f.querySelector('[type=submit]'), async () => {
+      await api('/admin/users', { method: 'POST', body: { email: $('#amEmail').value, name: $('#amName').value, role: $('#amRole').value } });
+      S.members = (await api('/members')).members; toast('Member invited — now send them a PIN 🔑'); renderAdmin();
+    });
+  }
+  if (f.id === 'addPlace') {
+    e.preventDefault(); const code = $('#catCountry').value;
+    await busy(f.querySelector('[type=submit]'), async () => {
+      await api('/admin/catalog/place', { method: 'POST', body: { country_code: code, name: $('#apName').value } });
+      await loadCatalog(); $('#catCountry').value = code; renderCatalogPlaces(); toast('Place added');
+    });
+  }
+  if (f.id === 'addCountry') {
+    e.preventDefault();
+    await busy(f.querySelector('[type=submit]'), async () => {
+      const code = $('#acCode').value.toUpperCase();
+      await api('/admin/catalog/country', { method: 'POST', body: { name: $('#acName').value, code, continent: $('#acCont').value, iso_num: $('#acNum').value, lat: $('#acLat').value || null, lng: $('#acLng').value || null } });
+      await loadCatalog(); toast('Country added'); await renderAdmin(); $('#catCountry').value = code; renderCatalogPlaces();
+    });
+  }
+});
+function showPins(r, who) {
+  const exp = fmtDate(r.expires_at);
+  const name = who ? (S.admin?.users.find((u) => u.email === who)?.name || who) : '';
+  const msg = (pin) => `Hi${name ? ' ' + name : ''}! Your My Travel Passport PIN is ${pin}. Open ${APP_URL}, tap "Family PIN", enter your email${who ? ' (' + who + ')' : ''} and this PIN, then set your own password and name. Valid until ${exp}. ✈️❄️`;
+  openModal(`<h3>🔑 ${r.pins.length > 1 ? 'Your set of ' + r.pins.length + ' PINs' : 'PIN for ' + esc(name)}</h3>
+    <p style="color:var(--muted);font-size:.86rem;margin:0">Shown only once — copy them now. Each works once, until ${esc(exp)}.</p>
+    <div class="pin-out">${r.pins.map((p) => `<div>${p}</div>`).join('')}</div>
+    <div class="row">
+      <button class="btn btn-gold btn-sm" data-act="copy" data-text="${esc(r.pins.length > 1 ? r.pins.join('\n') : msg(r.pins[0]))}">📋 Copy${r.pins.length > 1 ? ' all' : ' message'}</button>
+      ${who ? `<a class="btn btn-ghost btn-sm" href="mailto:${esc(who)}?subject=${enc('Your My Travel Passport PIN')}&body=${enc(msg(r.pins[0]))}">✉️ Email</a>
+      <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/?text=${enc(msg(r.pins[0]))}">💬 WhatsApp</a>` : ''}
+    </div>`);
+}
+
+/* ---------- Global click actions ---------- */
+document.addEventListener('click', async (e) => {
+  const tab = e.target.closest('#tabs button'); if (tab) return go(tab.dataset.view);
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id, email = el.dataset.email;
+  switch (a) {
+    case 'close': closeModal(); break;
+    case 'view-self': setViewEmail(S.me.email); break;
+    case 'open-stamp': openStamp(id); break;
+    case 'add-stamp': openStampForm({ code: el.dataset.code }); break;
+    case 'edit-stamp': openStampForm({ id }); break;
+    case 'yr': el.classList.toggle('on'); break;
+    case 'pg-prev': goPage(S.page - 1); break;
+    case 'pg-next': goPage(S.page + 1); break;
+    case 'pg-go': goPage(+el.dataset.n); break;
+    case 'del-stamp': {
+      const s = S.stamps.find((x) => x.id === +id);
+      if (!confirmBox(`Remove the ${s.city} stamp${s.photo_v ? ' and its photo' : ''}?`)) return;
+      await busy(el, async () => { await api('/stamps/' + id, { method: 'DELETE' }); closeModal(); await loadPassport(); toast('Stamp removed'); render(); });
+      break;
+    }
+    case 'del-country': {
+      const code = el.dataset.code;
+      if (!confirmBox(`Remove the whole ${cname(code)} page and all its stamps?`)) return;
+      await busy(el, async () => { await api(`/country-page?email=${enc(S.viewEmail)}&code=${code}`, { method: 'DELETE' }); await loadPassport(); S.page = Math.max(0, S.page - 1); toast('Country page removed'); render(); });
+      break;
+    }
+    case 'photo-del':
+      if (!confirmBox('Remove this photo?')) return;
+      await busy(el, async () => { await api('/photo/' + id, { method: 'DELETE' }); await loadPassport(); openStamp(id); render(); });
+      break;
+    case 'req-toggle': $('#reqBox').classList.toggle('hidden'); $('#reqName')?.focus(); break;
+    case 'req-send': {
+      const code = $('#fCountry').value, name = $('#reqName').value.trim();
+      if (!code || !name) return toast('Choose the country and type the place name', true);
+      await busy(el, async () => {
+        if (S.me.role === 'admin') {
+          await api('/admin/catalog/place', { method: 'POST', body: { country_code: code, name } });
+          await loadCatalog(); $('#fCity').disabled = false; $('#fCity').innerHTML = cityOptions(code, name); $('#reqBox').classList.add('hidden'); toast('Place added to the list');
+        } else {
+          await api('/place-request', { method: 'POST', body: { country_code: code, name } });
+          $('#reqBox').classList.add('hidden'); $('#reqName').value = ''; toast('Request sent to the admin 📨');
+        }
+      });
+      break;
+    }
+    case 'edit-name': openNameForm(email); break;
+    case 'change-pw': openPwForm(); break;
+    case 'logout': await api('/logout', { method: 'POST' }).catch(() => {}); S.me = null; history.replaceState(null, '', '/'); showAuth('password'); break;
+    case 'copy': try { await navigator.clipboard.writeText(el.dataset.text); toast('Copied 📋'); } catch { toast('Copy failed — select and copy manually', true); } break;
+    case 'admin-view': await setViewEmail(email); go('passport'); break;
+    case 'admin-pin': await busy(el, async () => showPins(await api('/admin/pins', { method: 'POST', body: { email } }), email)); renderAdminQuiet(); break;
+    case 'admin-remove':
+      if (!confirmBox(`Remove ${email}? They will no longer be able to log in. Their stamps are kept.`)) return;
+      await busy(el, async () => { await api('/admin/users/' + enc(email), { method: 'DELETE' }); S.members = (await api('/members')).members; toast('Member removed'); renderAdmin(); });
+      break;
+    case 'pin-gen': {
+      const who = $('#pinFor').value;
+      await busy(el, async () => showPins(await api('/admin/pins', { method: 'POST', body: { count: 8, email: who || undefined } }), who || null)); renderAdminQuiet();
+      break;
+    }
+    case 'pin-revoke': await busy(el, async () => { await api(`/admin/pins/${id}/revoke`, { method: 'POST' }); renderAdmin(); }); break;
+    case 'reset-approve': {
+      const r = S.admin.resets.find((x) => x.id === +id);
+      await busy(el, async () => showPins(await api(`/admin/reset/${id}/approve`, { method: 'POST' }), r.email)); renderAdminQuiet();
+      break;
+    }
+    case 'reset-reject': await busy(el, async () => { await api(`/admin/reset/${id}/reject`, { method: 'POST' }); renderAdmin(); }); break;
+    case 'preq-approve': case 'preq-reject':
+      await busy(el, async () => { await api(`/admin/place-requests/${id}/${a === 'preq-approve' ? 'approve' : 'reject'}`, { method: 'POST' }); await loadCatalog(); toast(a === 'preq-approve' ? 'Place added to the list' : 'Request rejected'); renderAdmin(); });
+      break;
+    case 'cat-del-place': {
+      const code = $('#catCountry').value;
+      await busy(el, async () => { await api('/admin/catalog/place/' + id, { method: 'DELETE' }); await loadCatalog(); $('#catCountry').value = code; renderCatalogPlaces(); });
+      break;
+    }
+    case 'cat-del-country': case 'cat-restore-country': {
+      const code = el.dataset.code;
+      if (a === 'cat-del-country' && !confirmBox(`Remove ${cname(code)} from the country list? Existing stamps stay.`)) return;
+      await busy(el, async () => { await api('/admin/catalog/country/' + code, { method: a === 'cat-del-country' ? 'DELETE' : 'PUT' }); await loadCatalog(); await renderAdmin(); $('#catCountry').value = code; renderCatalogPlaces(); });
+      break;
+    }
+  }
+});
+document.addEventListener('change', (e) => { if (e.target.id === 'viewSel') setViewEmail(e.target.value); if (e.target.id === 'catCountry' && !e.target.closest('#modalCard')) renderCatalogPlaces(); });
+async function renderAdminQuiet() { // refresh admin lists behind the PIN modal
+  if (S.view !== 'admin') return;
+  const modal = $('#modalCard').innerHTML, hidden = $('#modal').classList.contains('hidden');
+  await renderAdmin(); if (!hidden) { $('#modalCard').innerHTML = modal; $('#modal').classList.remove('hidden'); }
+}
+$('#snowToggle').addEventListener('click', () => Snow.toggle());
+$('#menuBtn').addEventListener('click', openAccount);
+boot();

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Travel Passport</title>
+<meta name="description" content="My Travel Passport — family travel stamps, photos, stats and achievements.">
+<meta name="theme-color" content="#0b1426">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Inter:wght@400;500;600;700&family=Courier+Prime:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<!-- Login / password screens -->
+<section id="auth" class="auth hidden">
+  <div class="open-book">
+    <div class="cover">
+      <div class="cover-inner">
+        <div class="cover-small">FAMILY OF TRAVELLERS</div>
+        <svg class="emblem" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="44" fill="none" stroke="currentColor" stroke-width="3"/>
+          <ellipse cx="60" cy="60" rx="20" ry="44" fill="none" stroke="currentColor" stroke-width="2.4"/>
+          <path d="M16 60h88M22 38h76M22 82h76" stroke="currentColor" stroke-width="2.4" fill="none"/>
+          <path d="M60 6l4 8h-8zM60 114l4-8h-8zM6 60l8 4v-8zM114 60l-8 4v-8z" fill="currentColor"/>
+        </svg>
+        <div class="cover-title">PASSPORT</div>
+        <div class="cover-sub">MY TRAVEL</div>
+        <div class="chip-icon" aria-hidden="true"><span></span></div>
+      </div>
+    </div>
+    <div class="paper auth-page" id="authPage"></div>
+  </div>
+  <p class="credit">Developed by MohdRiduan · v1.0.1 <span class="snowflake">❄</span></p>
+</section>
+
+<!-- App shell -->
+<section id="app" class="hidden">
+  <header class="topbar">
+    <div class="brand"><span class="mini-pass" aria-hidden="true"></span><span>My Travel <b>Passport</b></span></div>
+    <nav class="tabs" id="tabs">
+      <button data-view="home">🏠<span>Home</span></button>
+      <button data-view="passport">🛂<span>Passport</span></button>
+      <button data-view="rewards">🏆<span>Rewards</span></button>
+      <button data-view="map">🗺️<span>Map</span></button>
+      <button data-view="admin" class="admin-only">🛡️<span>Admin</span></button>
+    </nav>
+    <div class="top-actions">
+      <button class="icon-btn" id="snowToggle" title="Snow on/off" aria-label="Toggle snow">❄</button>
+      <button class="icon-btn" id="menuBtn" title="Account" aria-label="Account">👤</button>
+    </div>
+  </header>
+  <div class="viewing hidden" id="viewing"></div>
+  <main id="main"></main>
+  <footer class="credit">Developed by MohdRiduan · v1.0.1 ❄</footer>
+</section>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-card" id="modalCard"></div></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>

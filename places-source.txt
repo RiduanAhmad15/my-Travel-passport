@@ -1,0 +1,220 @@
+Here is the expanded text version: 195 countries with their capitals and major municipalities. It contains roughly 1,300 city records — more than double the original file, but still short of the ~25,000-row GeoNames extract. The country count follows the 193 UN members plus Palestine and Vatican City.[1]
+
+## Asia
+
+- Afghanistan: Kabul, Kandahar, Herat, Mazar-i-Sharif, Jalalabad, Kunduz, Ghazni, Balkh, Khost, Lashkargah
+- Armenia: Yerevan, Gyumri, Vanadzor, Vagharshapat, Hrazdan, Abovyan, Kapan, Dilijan
+- Azerbaijan: Baku, Ganja, Sumqayit, Lankaran, Mingachevir, Nakhchivan, Shaki, Shirvan
+- Bahrain: Manama, Riffa, Muharraq, Hamad Town, A'ali, Isa Town, Sitra, Budaiya
+- Bangladesh: Dhaka, Chattogram, Khulna, Rajshahi, Sylhet, Barishal, Rangpur, Mymensingh, Comilla, Narayanganj
+- Bhutan: Thimphu, Phuntsholing, Paro, Punakha, Wangdue Phodrang, Gelephu, Samdrup Jongkhar
+- Brunei: Bandar Seri Begawan, Kuala Belait, Seria, Tutong, Bangar
+- Cambodia: Phnom Penh, Siem Reap, Battambang, Sihanoukville, Kampong Cham, Poipet, Kampot, Kep
+- China: Beijing, Shanghai, Guangzhou, Shenzhen, Chengdu, Chongqing, Tianjin, Wuhan, Hangzhou, Xi'an, Nanjing, Suzhou
+- Cyprus: Nicosia, Limassol, Larnaca, Paphos, Famagusta, Kyrenia
+- Georgia: Tbilisi, Batumi, Kutaisi, Rustavi, Gori, Zugdidi, Telavi
+- India: New Delhi, Mumbai, Bengaluru, Chennai, Kolkata, Hyderabad, Ahmedabad, Pune, Surat, Jaipur, Lucknow, Kanpur
+- Indonesia: Jakarta, Surabaya, Bandung, Medan, Semarang, Makassar, Palembang, Denpasar, Yogyakarta, Batam
+- Iran: Tehran, Mashhad, Isfahan, Shiraz, Tabriz, Karaj, Qom, Ahvaz, Kermanshah, Urmia
+- Iraq: Baghdad, Basra, Mosul, Erbil, Najaf, Karbala, Kirkuk, Sulaymaniyah, Nasiriyah, Fallujah
+- Israel: Jerusalem, Tel Aviv, Haifa, Beersheba, Ashdod, Netanya, Rishon LeZion, Petah Tikva, Eilat
+- Japan: Tokyo, Yokohama, Osaka, Nagoya, Sapporo, Fukuoka, Kobe, Kyoto, Kawasaki, Saitama, Hiroshima, Sendai
+- Jordan: Amman, Zarqa, Irbid, Aqaba, Madaba, Salt, Mafraq
+- Kazakhstan: Astana, Almaty, Shymkent, Karaganda, Aktobe, Taraz, Pavlodar, Ust-Kamenogorsk, Atyrau
+- Kuwait: Kuwait City, Al Ahmadi, Hawalli, Salmiya, Farwaniya, Jahra, Fahaheel
+- Kyrgyzstan: Bishkek, Osh, Jalal-Abad, Karakol, Tokmok, Naryn, Talas
+- Laos: Vientiane, Luang Prabang, Pakse, Savannakhet, Thakhek, Xam Neua, Phonsavan
+- Lebanon: Beirut, Tripoli, Sidon, Tyre, Zahle, Jounieh, Baalbek, Byblos
+- Malaysia: Kuala Lumpur, George Town, Johor Bahru, Ipoh, Shah Alam, Petaling Jaya, Klang, Subang Jaya, Kajang, Kuching, Kota Kinabalu, Malacca City
+- Maldives: Malé, Addu City, Fuvahmulah, Kulhudhuffushi, Thinadhoo
+- Mongolia: Ulaanbaatar, Erdenet, Darkhan, Choibalsan, Mörön, Khovd, Ulaangom
+- Myanmar: Naypyidaw, Yangon, Mandalay, Mawlamyine, Bago, Pathein, Monywa, Taunggyi
+- Nepal: Kathmandu, Pokhara, Lalitpur, Bhaktapur, Biratnagar, Birgunj, Dharan, Nepalgunj
+- North Korea: Pyongyang, Hamhung, Chongjin, Nampo, Wonsan, Sinuiju, Kaesong, Sariwon
+- Oman: Muscat, Salalah, Sohar, Nizwa, Sur, Ibri, Buraimi
+- Pakistan: Islamabad, Karachi, Lahore, Faisalabad, Rawalpindi, Multan, Peshawar, Quetta, Hyderabad, Gujranwala
+- Palestine: Ramallah, Gaza City, Hebron, Nablus, Bethlehem, Jenin, Jericho
+- Philippines: Manila, Quezon City, Davao City, Cebu City, Zamboanga City, Antipolo, Taguig, Pasig, Cagayan de Oro, Iloilo City
+- Qatar: Doha, Al Rayyan, Al Wakrah, Al Khor, Lusail, Mesaieed
+- Saudi Arabia: Riyadh, Jeddah, Mecca, Medina, Dammam, Taif, Tabuk, Buraydah, Khobar, Abha
+- Singapore: Singapore
+- South Korea: Seoul, Busan, Incheon, Daegu, Daejeon, Gwangju, Suwon, Ulsan, Changwon, Goyang, Yongin, Seongnam
+- Sri Lanka: Colombo, Kandy, Galle, Jaffna, Negombo, Batticaloa, Anuradhapura, Trincomalee
+- Syria: Damascus, Aleppo, Homs, Hama, Latakia, Tartus, Deir ez-Zor, Raqqa
+- Tajikistan: Dushanbe, Khujand, Kulob, Bokhtar, Istaravshan, Panjakent
+- Thailand: Bangkok, Chiang Mai, Phuket, Khon Kaen, Pattaya, Hat Yai, Nakhon Ratchasima, Udon Thani, Surat Thani
+- Timor-Leste: Dili, Baucau, Maliana, Suai, Lospalos, Same
+- Türkiye: Ankara, Istanbul, Izmir, Bursa, Antalya, Adana, Gaziantep, Konya, Kayseri, Mersin
+- Turkmenistan: Ashgabat, Turkmenabat, Dashoguz, Mary, Balkanabat, Turkmenbashi
+- United Arab Emirates: Abu Dhabi, Dubai, Sharjah, Al Ain, Ajman, Ras Al Khaimah, Fujairah, Umm Al Quwain
+- Uzbekistan: Tashkent, Samarkand, Bukhara, Namangan, Andijan, Nukus, Fergana, Qarshi
+- Vietnam: Hanoi, Ho Chi Minh City, Da Nang, Hai Phong, Can Tho, Hue, Nha Trang, Vung Tau, Bien Hoa, Buon Ma Thuot
+- Yemen: Sanaa, Aden, Taiz, Al Hudaydah, Ibb, Mukalla, Dhamar, Sa'dah
+
+## Africa
+
+- Algeria: Algiers, Oran, Constantine, Annaba, Blida, Batna, Setif, Tlemcen, Bejaia
+- Angola: Luanda, Huambo, Lobito, Benguela, Lubango, Malanje, Namibe, Cabinda
+- Benin: Porto-Novo, Cotonou, Parakou, Djougou, Bohicon, Abomey, Natitingou
+- Botswana: Gaborone, Francistown, Maun, Molepolole, Serowe, Selibe Phikwe, Kanye
+- Burkina Faso: Ouagadougou, Bobo-Dioulasso, Koudougou, Ouahigouya, Banfora, Kaya
+- Burundi: Gitega, Bujumbura, Ngozi, Rumonge, Muyinga, Ruyigi
+- Cabo Verde: Praia, Mindelo, Assomada, Espargos, Pedra Badejo
+- Cameroon: Yaoundé, Douala, Bamenda, Bafoussam, Garoua, Maroua, Ngaoundéré, Bertoua
+- Central African Republic: Bangui, Bimbo, Berbérati, Carnot, Bambari, Bouar
+- Chad: N'Djamena, Moundou, Sarh, Abéché, Kélo, Am Timan
+- Comoros: Moroni, Mutsamudu, Fomboni, Domoni
+- Democratic Republic of the Congo: Kinshasa, Lubumbashi, Goma, Mbuji-Mayi, Kisangani, Bukavu, Kananga, Kolwezi
+- Republic of the Congo: Brazzaville, Pointe-Noire, Dolisie, Nkayi, Owando
+- Côte d'Ivoire: Yamoussoukro, Abidjan, Bouaké, Daloa, San-Pédro, Korhogo, Man
+- Djibouti: Djibouti City, Ali Sabieh, Tadjoura, Obock, Dikhil
+- Egypt: Cairo, Alexandria, Giza, Shubra El Kheima, Port Said, Suez, Luxor, Aswan, Mansoura, Tanta
+- Equatorial Guinea: Malabo, Bata, Ebebiyin, Aconibe, Luba
+- Eritrea: Asmara, Keren, Massawa, Assab, Mendefera, Barentu
+- Eswatini: Mbabane, Manzini, Lobamba, Siteki, Nhlangano
+- Ethiopia: Addis Ababa, Dire Dawa, Mekelle, Gondar, Hawassa, Bahir Dar, Adama, Jimma
+- Gabon: Libreville, Port-Gentil, Franceville, Oyem, Moanda
+- Gambia: Banjul, Serekunda, Brikama, Bakau, Farafenni
+- Ghana: Accra, Kumasi, Tamale, Sekondi-Takoradi, Cape Coast, Sunyani, Ho, Koforidua
+- Guinea: Conakry, Kankan, Nzérékoré, Kindia, Labé, Boké
+- Guinea-Bissau: Bissau, Bafatá, Gabú, Bissorã, Cacheu
+- Kenya: Nairobi, Mombasa, Kisumu, Nakuru, Eldoret, Thika, Malindi, Nyeri
+- Lesotho: Maseru, Teyateyaneng, Mafeteng, Hlotse, Mohale's Hoek
+- Liberia: Monrovia, Gbarnga, Buchanan, Harper, Kakata
+- Libya: Tripoli, Benghazi, Misrata, Zawiya, Sabha, Tobruk, Sirte
+- Madagascar: Antananarivo, Toamasina, Antsirabe, Fianarantsoa, Mahajanga, Toliara
+- Malawi: Lilongwe, Blantyre, Mzuzu, Zomba, Kasungu
+- Mali: Bamako, Sikasso, Mopti, Ségou, Kayes, Gao
+- Mauritania: Nouakchott, Nouadhibou, Kiffa, Rosso, Atar
+- Mauritius: Port Louis, Beau Bassin-Rose Hill, Vacoas-Phoenix, Curepipe, Quatre Bornes
+- Morocco: Rabat, Casablanca, Marrakesh, Fes, Tangier, Agadir, Meknes, Oujda
+- Mozambique: Maputo, Matola, Beira, Nampula, Chimoio, Quelimane
+- Namibia: Windhoek, Walvis Bay, Swakopmund, Rundu, Oshakati
+- Niger: Niamey, Zinder, Maradi, Agadez, Tahoua
+- Nigeria: Abuja, Lagos, Kano, Ibadan, Port Harcourt, Benin City, Kaduna, Enugu, Aba, Jos
+- Rwanda: Kigali, Huye, Musanze, Rubavu, Muhanga
+- São Tomé and Príncipe: São Tomé, Santo António, Neves
+- Senegal: Dakar, Touba, Thiès, Saint-Louis, Kaolack, Ziguinchor
+- Seychelles: Victoria, Anse Boileau, Beau Vallon
+- Sierra Leone: Freetown, Bo, Kenema, Makeni, Koidu
+- Somalia: Mogadishu, Hargeisa, Bosaso, Kismayo, Baidoa, Garowe
+- South Africa: Pretoria, Cape Town, Johannesburg, Durban, Port Elizabeth, Bloemfontein, East London, Polokwane, Nelspruit
+- South Sudan: Juba, Wau, Malakal, Yei, Aweil
+- Sudan: Khartoum, Omdurman, Port Sudan, Kassala, Nyala, El Obeid
+- Tanzania: Dodoma, Dar es Salaam, Mwanza, Arusha, Mbeya, Zanzibar City, Tanga
+- Togo: Lomé, Sokodé, Kara, Kpalimé, Atakpamé
+- Tunisia: Tunis, Sfax, Sousse, Kairouan, Bizerte, Gabès
+- Uganda: Kampala, Gulu, Lira, Mbarara, Jinja, Entebbe
+- Zambia: Lusaka, Kitwe, Ndola, Livingstone, Kabwe
+- Zimbabwe: Harare, Bulawayo, Mutare, Gweru, Masvingo
+
+## Europe
+
+- Albania: Tirana, Durrës, Vlorë, Shkodër, Elbasan, Korçë
+- Andorra: Andorra la Vella, Escaldes-Engordany, Encamp, La Massana
+- Austria: Vienna, Graz, Linz, Salzburg, Innsbruck, Klagenfurt
+- Belarus: Minsk, Gomel, Brest, Grodno, Mogilev, Vitebsk
+- Belgium: Brussels, Antwerp, Ghent, Charleroi, Liège, Bruges
+- Bosnia and Herzegovina: Sarajevo, Banja Luka, Tuzla, Zenica, Mostar
+- Bulgaria: Sofia, Plovdiv, Varna, Burgas, Ruse, Stara Zagora
+- Croatia: Zagreb, Split, Rijeka, Osijek, Zadar, Dubrovnik
+- Czechia: Prague, Brno, Ostrava, Plzeň, Liberec, Olomouc
+- Denmark: Copenhagen, Aarhus, Odense, Aalborg, Esbjerg
+- Estonia: Tallinn, Tartu, Narva, Pärnu, Kohtla-Järve
+- Finland: Helsinki, Espoo, Tampere, Vantaa, Oulu, Turku
+- France: Paris, Marseille, Lyon, Toulouse, Nice, Nantes, Strasbourg, Bordeaux, Lille, Montpellier
+- Germany: Berlin, Hamburg, Munich, Cologne, Frankfurt, Stuttgart, Düsseldorf, Leipzig, Dortmund, Essen
+- Greece: Athens, Thessaloniki, Patras, Heraklion, Larissa, Volos
+- Hungary: Budapest, Debrecen, Szeged, Miskolc, Pécs, Győr
+- Iceland: Reykjavík, Kópavogur, Hafnarfjörður, Akureyri
+- Ireland: Dublin, Cork, Limerick, Galway, Waterford
+- Italy: Rome, Milan, Naples, Turin, Florence, Bologna, Venice, Palermo, Genoa, Bari
+- Latvia: Riga, Daugavpils, Liepāja, Jelgava, Jūrmala
+- Liechtenstein: Vaduz, Schaan, Balzers, Triesen
+- Lithuania: Vilnius, Kaunas, Klaipėda, Šiauliai, Panevėžys
+- Luxembourg: Luxembourg City, Esch-sur-Alzette, Differdange, Dudelange
+- Malta: Valletta, Birkirkara, Sliema, Mosta, Rabat
+- Moldova: Chișinău, Bălți, Tiraspol, Cahul, Orhei
+- Monaco: Monaco, Monte Carlo, La Condamine
+- Montenegro: Podgorica, Nikšić, Herceg Novi, Bar, Budva
+- Netherlands: Amsterdam, Rotterdam, The Hague, Utrecht, Eindhoven, Groningen
+- North Macedonia: Skopje, Bitola, Kumanovo, Prilep, Tetovo
+- Norway: Oslo, Bergen, Trondheim, Stavanger, Drammen
+- Poland: Warsaw, Kraków, Łódź, Wrocław, Poznań, Gdańsk, Szczecin, Katowice
+- Portugal: Lisbon, Porto, Braga, Coimbra, Faro, Funchal
+- Romania: Bucharest, Cluj-Napoca, Timișoara, Iași, Constanța, Brașov
+- Russia: Moscow, Saint Petersburg, Novosibirsk, Yekaterinburg, Kazan, Nizhny Novgorod, Chelyabinsk, Samara, Omsk, Rostov-on-Don
+- San Marino: San Marino, Borgo Maggiore, Serravalle
+- Serbia: Belgrade, Novi Sad, Niš, Kragujevac, Subotica
+- Slovakia: Bratislava, Košice, Prešov, Žilina, Nitra
+- Slovenia: Ljubljana, Maribor, Celje, Kranj, Koper
+- Spain: Madrid, Barcelona, Valencia, Seville, Zaragoza, Málaga, Murcia, Palma, Bilbao
+- Sweden: Stockholm, Gothenburg, Malmö, Uppsala, Västerås, Örebro
+- Switzerland: Bern, Zurich, Geneva, Basel, Lausanne, Lucerne
+- Ukraine: Kyiv, Kharkiv, Odesa, Lviv, Dnipro, Zaporizhzhia, Vinnytsia
+- United Kingdom: London, Birmingham, Manchester, Glasgow, Liverpool, Leeds, Edinburgh, Bristol, Cardiff, Belfast
+- Vatican City: Vatican City
+
+## North America
+
+- Antigua and Barbuda: St. John's, All Saints, Liberta
+- Bahamas: Nassau, Freeport, West End, Marsh Harbour
+- Barbados: Bridgetown, Speightstown, Oistins, Holetown
+- Belize: Belmopan, Belize City, San Ignacio, Orange Walk
+- Canada: Ottawa, Toronto, Montreal, Vancouver, Calgary, Edmonton, Winnipeg, Quebec City, Halifax, Victoria
+- Costa Rica: San José, Alajuela, Cartago, Heredia, Liberia
+- Cuba: Havana, Santiago de Cuba, Camagüey, Holguín, Santa Clara
+- Dominica: Roseau, Portsmouth, Marigot
+- Dominican Republic: Santo Domingo, Santiago de los Caballeros, La Romana, San Pedro de Macorís
+- El Salvador: San Salvador, Santa Ana, San Miguel, Soyapango
+- Grenada: St. George's, Gouyave, Grenville
+- Guatemala: Guatemala City, Quetzaltenango, Escuintla, Antigua Guatemala
+- Haiti: Port-au-Prince, Cap-Haïtien, Gonaïves, Les Cayes
+- Honduras: Tegucigalpa, San Pedro Sula, La Ceiba, Choloma
+- Jamaica: Kingston, Montego Bay, Spanish Town, Portmore
+- Mexico: Mexico City, Guadalajara, Monterrey, Puebla, Tijuana, León, Mérida, Cancún, Querétaro
+- Nicaragua: Managua, León, Granada, Masaya
+- Panama: Panama City, Colón, David, La Chorrera
+- Saint Kitts and Nevis: Basseterre, Charlestown, Sandy Point Town
+- Saint Lucia: Castries, Soufrière, Vieux Fort
+- Saint Vincent and the Grenadines: Kingstown, Georgetown, Barrouallie
+- Trinidad and Tobago: Port of Spain, San Fernando, Chaguanas, Arima
+- United States: Washington, D.C., New York City, Los Angeles, Chicago, Houston, Phoenix, Philadelphia, San Antonio, San Diego, Dallas
+
+## South America
+
+- Argentina: Buenos Aires, Córdoba, Rosario, Mendoza, La Plata, Mar del Plata, Salta
+- Bolivia: Sucre, La Paz, Santa Cruz de la Sierra, Cochabamba, El Alto, Oruro
+- Brazil: Brasília, São Paulo, Rio de Janeiro, Salvador, Fortaleza, Belo Horizonte, Manaus, Curitiba, Recife, Porto Alegre
+- Chile: Santiago, Valparaíso, Concepción, Antofagasta, La Serena, Temuco
+- Colombia: Bogotá, Medellín, Cali, Barranquilla, Cartagena, Cúcuta, Bucaramanga
+- Ecuador: Quito, Guayaquil, Cuenca, Santo Domingo, Machala
+- Guyana: Georgetown, Linden, New Amsterdam, Anna Regina
+- Paraguay: Asunción, Ciudad del Este, Encarnación, San Lorenzo
+- Peru: Lima, Arequipa, Cusco, Trujillo, Chiclayo, Piura
+- Suriname: Paramaribo, Lelydorp, Nieuw Nickerie, Moengo
+- Uruguay: Montevideo, Salto, Paysandú, Las Piedras
+- Venezuela: Caracas, Maracaibo, Valencia, Barquisimeto, Maracay, Ciudad Guayana
+
+## Oceania
+
+- Australia: Canberra, Sydney, Melbourne, Brisbane, Perth, Adelaide, Gold Coast, Newcastle, Wollongong, Hobart, Darwin
+- Fiji: Suva, Lautoka, Nadi, Labasa
+- Kiribati: South Tarawa, Betio, Bikenibeu
+- Marshall Islands: Majuro, Ebeye, Jaluit
+- Micronesia: Palikir, Weno, Kolonia
+- Nauru: Yaren, Denigomodu, Aiwo
+- New Zealand: Wellington, Auckland, Christchurch, Hamilton, Tauranga, Dunedin
+- Palau: Ngerulmud, Koror, Airai
+- Papua New Guinea: Port Moresby, Lae, Mount Hagen, Madang, Kokopo
+- Samoa: Apia, Vaitele, Faleula
+- Solomon Islands: Honiara, Auki, Gizo
+- Tonga: Nuku'alofa, Neiafu, Haveluloto
+- Tuvalu: Funafuti, Vaiaku
+- Vanuatu: Port Vila, Luganville, Isangel
+
+For the true Option B dataset, the GeoNames `cities15000` file remains the right source because it includes every settlement above 15,000 people rather than only major municipalities.[2]
+
+Sources
+[1] UN at a glance | United Nations https://www.un.org/ht/node/44724
+[2] GitHub - datasets/world-cities: List of major cities of the world as a datapackage https://github.com/datasets/world-cities

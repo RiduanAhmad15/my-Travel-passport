@@ -1,7 +1,7 @@
 // my-Travel-passport — Cloudflare Worker API
-// Developed by MohdRiduan · v1.0.1
+// Developed by MohdRiduan · v1.2.0
 import CATALOG from './catalog-data.js';
-const VERSION = '1.0.1';
+const VERSION = '1.2.0';
 const ITER = 30000;                       // PBKDF2 iterations (fits Workers CPU budget)
 const SESSION_MS = 30 * 864e5;            // 30 days
 const PIN_MS = 14 * 864e5;                // PINs valid 14 days
@@ -102,10 +102,24 @@ async function makePins(env, admin, count, email) {
 // First run: load the countries & places catalog into D1 if it is empty.
 let seeded = false;
 const lit = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : "'" + String(v).replace(/'/g, "''") + "'");
+// v1.2.0: places added after the first seed. Runs once per database (tracked in app_meta),
+// so if an admin later removes one of these places it will not come back.
+const NEW_PLACES = { 'places-v1.2.0': [['KR', 'Paju'], ['KR', 'Jeju'], ['MY', 'Langkawi']] };
+async function addNewPlaces(env) {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT)').run();
+  for (const [key, list] of Object.entries(NEW_PLACES)) {
+    const done = await env.DB.prepare('SELECT v FROM app_meta WHERE k=?').bind(key).first();
+    if (done) continue;
+    await env.DB.batch([
+      ...list.map(([c, n]) => env.DB.prepare('INSERT OR IGNORE INTO catalog_places(country_code,name) VALUES(?,?)').bind(c, n)),
+      env.DB.prepare('INSERT OR REPLACE INTO app_meta(k,v) VALUES(?,?)').bind(key, String(Date.now())),
+    ]);
+  }
+}
 async function ensureCatalog(env) {
   if (seeded) return;
   const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM countries').first();
-  if (r && r.n > 0) { seeded = true; return; }
+  if (r && r.n > 0) { await addNewPlaces(env); seeded = true; return; }
   const stmts = [env.DB.prepare('INSERT OR IGNORE INTO countries(code,iso_num,name,continent,lat,lng) VALUES ' +
     CATALOG.map((c) => `(${lit(c[0])},${lit(c[1])},${lit(c[2])},${lit(c[3])},${lit(c[4])},${lit(c[5])})`).join(','))];
   for (const cont of ['AS', 'AF', 'EU', 'NA', 'SA', 'OC']) {

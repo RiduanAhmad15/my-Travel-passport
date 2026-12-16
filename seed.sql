@@ -396,3 +396,6 @@ INSERT OR IGNORE INTO users(email,name,role,must_change,created_at) VALUES('aisy
 INSERT OR IGNORE INTO users(email,name,role,must_change,created_at) VALUES('zuhyra.aliya@gmail.com','Aliya','member',1,strftime('%s','now')*1000);
 INSERT OR IGNORE INTO users(email,name,role,must_change,created_at) VALUES('sitimariamk@gmail.com','Mariam','member',1,strftime('%s','now')*1000);
 INSERT OR IGNORE INTO users(email,name,role,must_change,created_at) VALUES('zsqyahmad@gmail.com','Zaq','member',1,strftime('%s','now')*1000);
+
+-- v1.2.0 additions
+INSERT OR IGNORE INTO catalog_places(country_code,name) VALUES ('KR','Paju'),('KR','Jeju'),('MY','Langkawi');

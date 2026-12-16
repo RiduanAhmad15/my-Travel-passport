@@ -1,4 +1,4 @@
-/* my-Travel-passport · v1.0.1 · Developed by MohdRiduan */
+/* my-Travel-passport · v1.2.0 · Developed by MohdRiduan */
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -232,15 +232,17 @@ function checkNewAchievements() {
 }
 
 /* ---------- Stamp visuals ---------- */
-const SHAPES = ['circle', 'rect', 'oval', 'hex'];
 function yearLabel(ys) { const s = sortYears(ys); return s.length === 1 ? s[0] : `${s[s.length - 1]} · ${s.length}×`; }
+// v1.2.0: themed SVG stamps (landmark motif per place, 6 frame designs) – see stamps.js
 function stampHTML(s, i = 0) {
   const h = hash(s.id + s.city);
-  const shape = SHAPES[h % 4], ink = (h >> 3) % 5 + 1, rot = ((h >> 6) % 25) - 12;
-  return `<button class="stamp s-${shape} ink-${ink}" style="--r:${rot}deg;--d:${(i * 0.07).toFixed(2)}s" data-act="open-stamp" data-id="${s.id}" aria-label="${esc(s.city)} stamp">
-    <span class="face"><span class="st-top">${esc(s.country_code)} ✈ ARRIVED</span><span class="st-city">${esc(s.city)}</span><span class="st-yr">${esc(yearLabel(s.years))}</span></span>
+  const ink = (h >>> 3) % 5 + 1, rot = ((h >>> 6) % 19) - 9;
+  return `<button class="stamp ink-${ink}" style="--r:${rot}deg;--d:${(i * 0.06).toFixed(2)}s" data-act="open-stamp" data-id="${s.id}" aria-label="${esc(s.city)} stamp">
+    ${window.TPStamps.stampSVG(s, { year: yearLabel(s.years) })}
     ${s.photo_v ? '<span class="cam" aria-label="has photo">📷</span>' : ''}</button>`;
 }
+
+// v1.2.0: guilloché security pattern for the data page
 const globeWM = `<svg class="page-wm" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" stroke-width="3"/><ellipse cx="60" cy="60" rx="26" ry="56" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4 60h112M12 32h96M12 88h96" stroke="currentColor" stroke-width="3" fill="none"/></svg>`;
 
 /* ---------- Home (data page) ---------- */
@@ -250,40 +252,87 @@ function mrz(o, st) {
   const l2 = (passNo(o.email) + '<' + 'C' + String(st.countries).padStart(3, '0') + 'P' + String(st.places).padStart(3, '0') + 'K' + st.cont + '<<TPF2026').padEnd(44, '<').slice(0, 44);
   return esc(l1) + '<br>' + esc(l2);
 }
+// v1.2.0: guilloché security pattern for the data page
+const GUILLOCHE = (() => {
+  let d = '';
+  for (let k = 0; k < 14; k++) {
+    let p = `M0 ${20 + k * 14}`;
+    for (let x = 0; x <= 640; x += 8) p += ` L${x} ${(20 + k * 14 + Math.sin(x / 38 + k * .7) * 9 + Math.sin(x / 13 + k) * 2.4).toFixed(1)}`;
+    d += `<path d="${p}"/>`;
+  }
+  let r = '';
+  for (let k = 0; k < 36; k++) r += `<ellipse cx="0" cy="0" rx="92" ry="34" transform="rotate(${k * 5})"/>`;
+  return `<svg class="dp-guilloche" viewBox="0 0 640 220" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".6">${d}</g></svg>
+    <svg class="dp-rosette" viewBox="-100 -100 200 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".5">${r}<circle r="96"/><circle r="30"/></g></svg>`;
+})();
+function seal(n, label, cls = '', sub = '') {
+  return `<div class="seal ${cls}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="2.2 2"/><circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+    <div class="seal-n">${n}${sub ? `<small>${sub}</small>` : ''}</div><div class="seal-l">${label}</div></div>`;
+}
+function summary() {
+  const byC = {}, years = {};
+  for (const s of S.stamps) {
+    (byC[s.country_code] ||= 0); byC[s.country_code]++;
+    for (const y of s.years) if (/^\d{4}$/.test(y)) years[y] = (years[y] || 0) + 1;
+  }
+  const ys = Object.keys(years).sort();
+  const top = Object.entries(byC).sort((a, b) => b[1] - a[1] || cname(a[0]).localeCompare(cname(b[0]))).slice(0, 5);
+  const first = ys[0] || sortYears([...new Set(S.stamps.flatMap((s) => s.years))])[0] || '—';
+  return { top, years, ys, first, fav: top[0] ? top[0][0] : null };
+}
 function renderHome() {
-  const o = S.owner, st = stats(), name = displayName(o);
+  const o = S.owner, st = stats(), name = displayName(o), sm = summary();
   const latest = [...S.stamps].sort((a, b) => b.updated_at - a.updated_at);
   const ng = nextGoal(st);
+  const max = sm.top.length ? sm.top[0][1] : 1;
+  const maxY = Math.max(1, ...Object.values(sm.years));
+  const yrs = sm.ys.slice(-10);
   $('#main').innerHTML = `<div class="view">
     <h2 class="h-title">${isMine() ? `Welcome back, ${esc(name)} ✈️` : `Passport of ${esc(name)}`}<small>${esc(rankTitle(st))}</small></h2>
     <div class="datapage paper">
-      <div class="dp-head"><span>FAMILY TRAVEL PASSPORT</span><span>P · TPF</span></div>
-      <div class="dp-body">
-        <div class="avatar">${esc(initials(name))}</div>
-        <div class="dp-fields">
-          <div class="dp-f"><span>Name</span><b>${esc(name)}</b></div>
-          <div class="dp-f"><span>Passport No.</span><b>${passNo(o.email)}</b></div>
-          <div class="dp-f"><span>Type</span><b>P — Family Traveller</b></div>
-          <div class="dp-f"><span>Date of issue</span><b>${fmtDate(o.created_at)}</b></div>
-          <div class="dp-f"><span>Latest stamp</span><b>${latest[0] ? esc(latest[0].city) + ' ' + flag(latest[0].country_code) : '—'}</b></div>
-          <div class="dp-f"><span>Rank</span><b>${esc(rankTitle(st))}</b></div>
-        </div>
+      ${GUILLOCHE}
+      <div class="dp-head">
+        <svg class="dp-emblem" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" fill="none" stroke="currentColor" stroke-width="5"/><ellipse cx="60" cy="60" rx="20" ry="44" fill="none" stroke="currentColor" stroke-width="4"/><path d="M16 60h88M22 38h76M22 82h76" stroke="currentColor" stroke-width="4" fill="none"/></svg>
+        <div class="dp-title"><b>FAMILY TRAVEL PASSPORT</b><span>PASPORT PENGEMBARA KELUARGA · TPF</span></div>
+        <div class="dp-type">P<small>TYPE</small></div>
       </div>
-      <div class="stats">
-        <div class="stat"><div class="n">${st.countries}</div><div class="l">Countries visited</div></div>
-        <div class="stat"><div class="n">${st.places}</div><div class="l">Places visited</div></div>
-        <div class="stat"><div class="n">${st.cont}<small style="font-size:1rem">/6</small></div><div class="l">Continents</div></div>
-        <div class="stat y26"><div class="n">${st.c26}</div><div class="l">Countries in 2026</div></div>
-        <div class="stat y26"><div class="n">${st.p26}</div><div class="l">Places in 2026</div></div>
-        <div class="stat"><div class="n">${st.photos}</div><div class="l">Photos</div></div>
+      <div class="dp-body">
+        <div class="dp-photo">
+          <div class="avatar">${esc(initials(name))}</div>
+          <div class="sig">${esc(name)}</div>
+        </div>
+        <div class="dp-fields">
+          <div class="dp-f wide"><span>Name / Nama</span><b>${esc(name.toUpperCase())}</b></div>
+          <div class="dp-f"><span>Passport No.</span><b class="red">${passNo(o.email)}</b></div>
+          <div class="dp-f"><span>Nationality</span><b>WORLD TRAVELLER</b></div>
+          <div class="dp-f"><span>Date of issue</span><b>${fmtDate(o.created_at)}</b></div>
+          <div class="dp-f"><span>Travelling since</span><b>${esc(sm.first)}</b></div>
+          <div class="dp-f"><span>Favourite country</span><b>${sm.fav ? flag(sm.fav) + ' ' + esc(cname(sm.fav)) : '—'}</b></div>
+          <div class="dp-f"><span>Latest stamp</span><b>${latest[0] ? flag(latest[0].country_code) + ' ' + esc(latest[0].city) : '—'}</b></div>
+          <div class="dp-f wide"><span>Rank / Pangkat</span><b class="rank">🎖 ${esc(rankTitle(st))}</b></div>
+        </div>
+        <div class="dp-ghost" aria-hidden="true">${esc(initials(name))}</div>
+      </div>
+      <div class="dp-band"><span>✦ TRAVEL RECORD ✦</span></div>
+      <div class="seals">
+        ${seal(st.countries, 'Countries', 'ink-2')}
+        ${seal(st.places, 'Places', 'ink-1')}
+        ${seal(st.cont, 'Continents', 'ink-3', '/6')}
+        ${seal(st.c26, 'Countries 2026', 'ink-4 y26')}
+        ${seal(st.p26, 'Places 2026', 'ink-4 y26')}
+        ${seal(st.photos, 'Photos', 'ink-5')}
       </div>
       <div class="conts">${CONT_ORDER.map((c) => `<span class="cont ${st.continents.has(c) ? 'on' : ''}">${st.continents.has(c) ? '✓ ' : ''}${CONT[c]}</span>`).join('')}</div>
+      ${sm.top.length ? `<div class="dp-sum">
+        <div class="sum-box"><h4>Top countries</h4>${sm.top.map(([c, n]) => `<div class="sum-row"><span>${flag(c)} ${esc(cname(c))}</span><div class="sum-bar"><i style="width:${((n / max) * 100).toFixed(0)}%"></i></div><b>${n}</b></div>`).join('')}</div>
+        <div class="sum-box"><h4>Trips by year</h4><div class="yr-chart">${yrs.map((y) => `<div class="yr-col ${y === '2026' ? 'now' : ''}"><i style="height:${Math.max(8, (sm.years[y] / maxY) * 100).toFixed(0)}%"></i><b>${sm.years[y]}</b><span>'${y.slice(2)}</span></div>`).join('') || '<small style="color:var(--muted)">Add visit years to see your timeline.</small>'}</div></div>
+      </div>` : ''}
       <div class="mrz">${mrz(o, st)}</div>
     </div>
     ${ng ? `<div class="next-card"><b>Next reward:</b> ${ng.ico} ${esc(ng.t)} — ${esc(ng.d)}<div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (st[ng.k] / ng.n) * 100).toFixed(0)}%"></div></div><small style="color:#9fb0cd">${st[ng.k]} / ${ng.n}</small></div>` : ''}
     <div class="section">
       <h3 class="h-title" style="font-size:1.05rem">Recent stamps</h3>
-      ${latest.length ? `<div class="paper" style="border-radius:16px;padding:18px"><div class="recent">${latest.slice(0, 6).map(stampHTML).join('')}</div></div>`
+      ${latest.length ? `<div class="paper" style="border-radius:16px;padding:16px"><div class="stamp-grid">${latest.slice(0, 6).map(stampHTML).join('')}</div></div>`
         : `<div class="next-card">No stamps yet. <button class="btn btn-gold btn-sm" data-act="add-stamp">+ Add your first stamp</button></div>`}
     </div>
   </div>`;
@@ -356,7 +405,9 @@ document.addEventListener('keydown', (e) => {
 /* ---------- Stamp detail ---------- */
 function openStamp(id) {
   const s = S.stamps.find((x) => x.id === +id); if (!s) return;
-  openModal(`<h3>${flag(s.country_code)} ${esc(s.city)}</h3>
+  const ink = (hash(s.id + s.city) >>> 3) % 5 + 1;
+  openModal(`<div class="stamp-hero ink-${ink}">${window.TPStamps.stampSVG(s, { year: yearLabel(s.years), uid: 'm' })}</div>
+    <h3>${flag(s.country_code)} ${esc(s.city)}</h3>
     <div style="color:var(--muted);font-size:.86rem">${esc(s.country_name || cname(s.country_code))} · ${esc(CONT[s.continent] || '')}</div>
     <div class="photo-box">${s.photo_v ? `<img src="/api/photo/${s.id}?v=${s.photo_v}" alt="Photo of ${esc(s.city)}">` : '<div>📷 No photo yet</div>'}</div>
     <div class="field"><label>Visited</label><div class="chips">${sortYears(s.years).map((y) => `<span class="chip static on">${esc(y)}</span>`).join('')}</div></div>
@@ -484,7 +535,7 @@ function openAccount() {
     <div class="row"><button class="btn btn-ghost" data-act="edit-name" data-email="${esc(S.me.email)}">✏️ Change display name</button>
     <button class="btn btn-ghost" data-act="change-pw">🔐 Change password</button>
     <button class="btn btn-danger" data-act="logout">Log out</button></div>
-    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v1.0.1</p>`);
+    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v1.2.0</p>`);
 }
 function openNameForm(email) {
   const u = email === S.me.email ? S.me : S.members.find((m) => m.email === email) || S.owner;

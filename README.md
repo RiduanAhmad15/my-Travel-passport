@@ -2,7 +2,7 @@
 
 A family travel passport app. Each country gets its own page, and each place visited shows up as an ink stamp you flip through. Every place can hold visit years, one photo and a short note.
 
-**Developed by MohdRiduan · v1.0.1 (snowy edition)**
+**Developed by MohdRiduan · v1.2.0 (themed stamps edition)**
 Live: https://my-travel-passport.listedin.org
 
 ## Features
@@ -13,7 +13,9 @@ Live: https://my-travel-passport.listedin.org
 - **Rewards.** A profile card plus achievement cards: 10/25/50 countries; 20/40/60/80/100/150/200/300 places; continent and 2026 bonuses.
 - **Map.** Countries the passport holder has visited are highlighted in gold, with a pin on each (zoom and pan supported).
 - **Snow effect** on the login page and every other page (❄ button to toggle it).
-- **Catalog.** 195 countries and 1,209 places from `places-source.txt`, loaded into D1 automatically on first run. Members pick stamps from this catalog and can request a missing place.
+- **Themed stamps (v1.2.0).** Each stamp is drawn in ink with a landmark that fits the place (Eiffel Tower for Paris, Petronas Towers for Kuala Lumpur, windmill for the Netherlands, N Seoul Tower, Jeju volcano, Langkawi eagle and more), in one of six frame designs with a local entry word (MASUK, 입국, EINREISE, AANKOMST…). Stamps are smaller, three across.
+- **Passport data page (v1.2.0).** Home page styled like a real passport data page: guilloché security pattern, signature, ink-seal stats, top countries and trips-by-year summaries, MRZ.
+- **Catalog.** 195 countries and 1,212 places from `places-source.txt`, loaded into D1 automatically on first run. Members pick stamps from this catalog and can request a missing place.
 
 ## Access
 - **Admins:** rid.learn@gmail.com, riduan76@gmail.com. Admins have their own passports, can view and edit any member's passport, add or remove places and countries in the catalog, invite or remove members, generate Family PINs, and approve reset requests.
@@ -27,6 +29,7 @@ Cloudflare Workers (static assets + API) · Cloudflare D1 (`my-travel-passport-d
 
 ```
 src/index.js          Worker API
+public/stamps.js      stamp designs & landmark motifs (v1.2.0)
 src/catalog-data.js   bundled countries & places (first-run seed)
 public/               UI (index.html, app.css, app.js)
 schema.sql            D1 schema

@@ -25,7 +25,7 @@ Here is the expanded text version: 195 countries with their capitals and major m
 - Kyrgyzstan: Bishkek, Osh, Jalal-Abad, Karakol, Tokmok, Naryn, Talas
 - Laos: Vientiane, Luang Prabang, Pakse, Savannakhet, Thakhek, Xam Neua, Phonsavan
 - Lebanon: Beirut, Tripoli, Sidon, Tyre, Zahle, Jounieh, Baalbek, Byblos
-- Malaysia: Kuala Lumpur, George Town, Johor Bahru, Ipoh, Shah Alam, Petaling Jaya, Klang, Subang Jaya, Kajang, Kuching, Kota Kinabalu, Malacca City
+- Malaysia: Kuala Lumpur, George Town, Johor Bahru, Ipoh, Shah Alam, Petaling Jaya, Klang, Subang Jaya, Kajang, Kuching, Kota Kinabalu, Malacca City, Langkawi
 - Maldives: Malé, Addu City, Fuvahmulah, Kulhudhuffushi, Thinadhoo
 - Mongolia: Ulaanbaatar, Erdenet, Darkhan, Choibalsan, Mörön, Khovd, Ulaangom
 - Myanmar: Naypyidaw, Yangon, Mandalay, Mawlamyine, Bago, Pathein, Monywa, Taunggyi
@@ -38,7 +38,7 @@ Here is the expanded text version: 195 countries with their capitals and major m
 - Qatar: Doha, Al Rayyan, Al Wakrah, Al Khor, Lusail, Mesaieed
 - Saudi Arabia: Riyadh, Jeddah, Mecca, Medina, Dammam, Taif, Tabuk, Buraydah, Khobar, Abha
 - Singapore: Singapore
-- South Korea: Seoul, Busan, Incheon, Daegu, Daejeon, Gwangju, Suwon, Ulsan, Changwon, Goyang, Yongin, Seongnam
+- South Korea: Seoul, Busan, Incheon, Daegu, Daejeon, Gwangju, Suwon, Ulsan, Changwon, Goyang, Yongin, Seongnam, Paju, Jeju
 - Sri Lanka: Colombo, Kandy, Galle, Jaffna, Negombo, Batticaloa, Anuradhapura, Trincomalee
 - Syria: Damascus, Aleppo, Homs, Hama, Latakia, Tartus, Deir ez-Zor, Raqqa
 - Tajikistan: Dushanbe, Khujand, Kulob, Bokhtar, Istaravshan, Panjakent

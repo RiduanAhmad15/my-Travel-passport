@@ -15,6 +15,8 @@ Live: https://my-travel-passport.listedin.org
 - **Snow effect** on the login page and every other page (❄ button to toggle it).
 - **Themed stamps (v1.2.0).** Each stamp is drawn in ink with a landmark that fits the place (Eiffel Tower for Paris, Petronas Towers for Kuala Lumpur, windmill for the Netherlands, N Seoul Tower, Jeju volcano, Langkawi eagle and more), in one of six frame designs with a local entry word (MASUK, 입국, EINREISE, AANKOMST…). Stamps are smaller, three across.
 - **Passport data page (v1.2.0).** Home page styled like a real passport data page: guilloché security pattern, signature, ink-seal stats, top countries and trips-by-year summaries, MRZ.
+- **Traveller Type (v1.2.0).** Cartoon-style card on the home page. Type = how you travel (8 archetypes: Packed Suitcase, Globe Trotter, Flag Collector, Deep Diver, Comeback Kid, Year-of-Yes Adventurer, Neighbourhood Navigator, Weekend Wanderer) × what you love (8 vibes from your stamps' landmarks: Sun-Kissed, Wild-Hearted, Frosty, Time-Travelling, Neon City, Soul-Seeking, Harbour-Hopping, Curious) = 64 combinations, e.g. "Sun-Kissed Flag Collector". Includes superpower, funny habit, meters, vibe mix, a written traveller summary and a deck of all type cards.
+- **Home map + logout (v1.2.0).** Visited-countries map on the home page; logout button in the header.
 - **Catalog.** 197 countries (incl. Hong Kong and Macau) and 1,295 places from `places-source.txt`, loaded into D1 automatically on first run. Members pick stamps from this catalog and can request a missing place.
 
 ## Access

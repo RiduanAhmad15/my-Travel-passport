@@ -190,5 +190,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installDefs); else installDefs();
 
-  window.TPStamps = { stampSVG, motifFor, icons: Object.keys(I) };
+  // Theme of a place for traveller-type vibes (null when there is no known landmark/country theme)
+  const themeOf = (code, city) => CITY[code + ':' + city] || CITY[city] || COUNTRY[code] || null;
+  window.TPStamps = { stampSVG, motifFor, themeOf, icons: Object.keys(I) };
 })();

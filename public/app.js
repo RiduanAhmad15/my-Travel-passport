@@ -245,6 +245,145 @@ function stampHTML(s, i = 0) {
 // v1.2.0: guilloché security pattern for the data page
 const globeWM = `<svg class="page-wm" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" stroke-width="3"/><ellipse cx="60" cy="60" rx="26" ry="56" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4 60h112M12 32h96M12 88h96" stroke="currentColor" stroke-width="3" fill="none"/></svg>`;
 
+
+/* ---------- Traveller types (v1.2.0) ----------
+   Archetype (how you travel) × Vibe (what you're drawn to) = 8 × 8 = 64 permutations, e.g. "Sun-Kissed Flag Collector". */
+const ARCH = [
+  { id: 'rookie', e: '🧳', n: 'Packed Suitcase', c: '#ffd166', def: 'Bags packed, passport fresh, snacks ready. The big adventure starts with stamp number one!', power: 'Unlimited potential', quirk: 'Checks for the passport three times before leaving home', say: 'Are we there yet?!' },
+  { id: 'globe', e: '🌍', n: 'Globe Trotter', c: '#4cc9f0', def: 'A continent-hopper. Time zones are just suggestions and jet lag is a lifestyle.', power: 'Sleeps anywhere: planes, trains, airport benches', quirk: 'Calls four different places "back home"', say: 'Which continent is next?' },
+  { id: 'flag', e: '🚩', n: 'Flag Collector', c: '#ef476f', def: 'A new country always beats the same one twice. Forever chasing the next border crossing.', power: 'Knows every visa rule by heart', quirk: 'Counts a 2-hour transit as a visit (secretly)', say: 'One more flag for the wall!' },
+  { id: 'deep', e: '🔍', n: 'Deep Diver', c: '#06d6a0', def: 'Why rush 10 countries when one has 10 hidden gems? Knows the back lanes and the best local stalls.', power: 'Finds the secret cafe locals love', quirk: 'Has a favourite bench in a foreign town', say: 'Wait, there is a shortcut here…' },
+  { id: 'comeback', e: '🔁', n: 'Comeback Kid', c: '#9b5de5', def: 'Found the favourite spots and keeps going back. Loyalty level: legendary.', power: 'The hotel staff greet them by name', quirk: 'Orders "the usual" in another country', say: 'Same place, new memories!' },
+  { id: 'yes', e: '🚀', n: 'Year-of-Yes Adventurer', c: '#f15bb5', def: '2026 is THE year. Bags barely get unpacked before the next trip.', power: 'Packs a suitcase in 7 minutes flat', quirk: 'The calendar is mostly boarding times', say: 'Say yes to every trip!' },
+  { id: 'regional', e: '🏡', n: 'Neighbourhood Navigator', c: '#80ed99', def: 'Master of the home region. Knows every border town, shortcut and snack nearby.', power: 'Plans a weekend trip in 10 minutes', quirk: 'Has strong opinions about the best laksa', say: 'Why fly far? It is all right here!' },
+  { id: 'weekend', e: '🎒', n: 'Weekend Wanderer', c: '#ff9f1c', def: 'Short trips, big memories. Every school holiday and long weekend becomes a mini quest.', power: 'Turns a 3-day weekend into an epic', quirk: 'Always "just one more photo"', say: 'Long weekend? Let’s go!' },
+];
+const VIBES = [
+  { id: 'beach', adj: 'Sun-Kissed', e: '🏝️', n: 'Beach Bum', c: '#ffd166', motifs: ['palm', 'wave', 'eagle'], def: 'Happiest with sand between the toes and a sunset on the horizon.' },
+  { id: 'wild', adj: 'Wild-Hearted', e: '🏔️', n: 'Peak Chaser', c: '#06d6a0', motifs: ['mountain', 'volcano', 'fuji', 'dunes'], def: 'Mountains, volcanoes and deserts call. The view at the top is the reward.' },
+  { id: 'snow', adj: 'Frosty', e: '❄️', n: 'Snow Seeker', c: '#a0e7ff', motifs: ['snow'], def: 'Thinks winter is the best season. Hot chocolate is a travel essential.' },
+  { id: 'heritage', adj: 'Time-Travelling', e: '🏰', n: 'History Hunter', c: '#c08552', motifs: ['castle', 'cathedral', 'colosseum', 'pyramid', 'gate', 'tower', 'torii', 'pagoda', 'book'], def: 'Castles, temples and ancient stones. Every trip is a walk back in time.' },
+  { id: 'city', adj: 'Neon City', e: '🏙️', n: 'City Slicker', c: '#7b6cff', motifs: ['skyline', 'burj', 'mbs', 'twin', 'ntower', 'eiffel', 'bigben', 'atomium', 'opera'], def: 'Skylines, subways and late-night food streets. The city never sleeps, and neither do they.' },
+  { id: 'faith', adj: 'Soul-Seeking', e: '🕌', n: 'Peaceful Pilgrim', c: '#2ec4b6', motifs: ['mosque', 'kaaba'], def: 'Drawn to sacred places and calm journeys that fill the heart.' },
+  { id: 'harbour', adj: 'Harbour-Hopping', e: '⚓', n: 'Harbour Hopper', c: '#118ab2', motifs: ['anchor', 'canal', 'windmill'], def: 'Ports, canals and riverside towns. Boats and bridges make the trip.' },
+  { id: 'curious', adj: 'Curious', e: '🧭', n: 'Curious Explorer', c: '#ff9f1c', motifs: [], def: 'Goes wherever the map points. Every place is a surprise.' },
+];
+function travellerType(stamps = S.stamps) {
+  const st = stats(stamps);
+  const ratio = st.countries ? st.places / st.countries : 0;
+  const repeat = stamps.length ? stamps.filter((s) => s.years.length > 1 || s.years.some((y) => y.includes('-'))).length / stamps.length : 0;
+  const score = {
+    rookie: st.places === 0 ? 9 : 0,
+    globe: st.cont / 4,
+    flag: (st.countries / 8) * (ratio < 2 ? 1 : 0.6),
+    deep: (ratio / 3) * (st.places >= 6 ? 1 : 0.5),
+    comeback: repeat / 0.3,
+    yes: st.p26 / 5,
+    regional: st.cont === 1 ? st.places / 3 : 0,
+    weekend: 0.6,
+  };
+  const ranked = ARCH.map((a) => ({ a, v: score[a.id] })).sort((x, y) => y.v - x.v);
+  const arch = ranked[0].a, also = ranked[1].v >= 0.8 && ranked[1].a.id !== 'weekend' ? ranked[1].a : null;
+  const vc = {}; let themed = 0;
+  for (const s of stamps) {
+    const m = window.TPStamps.themeOf(s.country_code, s.city); const v = m && VIBES.find((x) => x.motifs.includes(m));
+    if (v) { vc[v.id] = (vc[v.id] || 0) + 1; themed++; }
+  }
+  const vr = Object.entries(vc).sort((a, b) => b[1] - a[1]);
+  const vibe = vr.length ? VIBES.find((v) => v.id === vr[0][0]) : VIBES.find((v) => v.id === 'curious');
+  const vibe2 = vr[1] && vr[1][1] >= 2 ? VIBES.find((v) => v.id === vr[1][0]) : null;
+  const meters = [
+    ['Explorer', st.countries / 20], ['Collector', st.places / 50], ['Globetrotter', st.cont / 6],
+    ['Loyalty', repeat / 0.5], ['2026 energy', st.p26 / 10],
+  ].map(([l, v]) => [l, Math.round(Math.min(1, v) * 100)]);
+  const vibeMix = vr.map(([id, n]) => ({ v: VIBES.find((x) => x.id === id), pct: Math.round((n / themed) * 100) }));
+  const name = arch.id === 'rookie' ? arch.n : `${vibe.adj} ${arch.n}`;
+  return { arch, also, vibe, vibe2, vibeMix, meters, name, ratio, repeat, st };
+}
+const burst = (col) => `<svg class="burst" viewBox="0 0 100 100" aria-hidden="true"><path d="${(() => { let d = ''; for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, r = i % 2 ? 36 : 48; d += (i ? 'L' : 'M') + (50 + Math.cos(a) * r).toFixed(1) + ' ' + (50 + Math.sin(a) * r).toFixed(1); } return d + 'Z'; })()}" fill="${col}" stroke="#1b1b2f" stroke-width="3" stroke-linejoin="round"/></svg>`;
+function typeCardHTML(t) {
+  const a = t.arch, v = t.vibe;
+  return `<div class="toon-card" style="--tc:${a.c};--tv:${v.c}">
+    <div class="toon-top"><span class="toon-tag">TRAVELLER TYPE</span><span class="toon-tag alt">${v.e} ${esc(v.n)}</span></div>
+    <div class="toon-hero">
+      <div class="toon-mascot">${burst(a.c)}<span class="toon-emo">${a.e}</span><span class="toon-emo2">${v.e}</span></div>
+      <div class="toon-bubble">${esc(a.say)}</div>
+    </div>
+    <h3 class="toon-name">${esc(t.name)}</h3>
+    <p class="toon-def">${esc(a.def)}${a.id !== 'rookie' ? ' ' + esc(v.def) : ''}</p>
+    <div class="toon-perks"><div><b>⚡ Superpower</b><span>${esc(a.power)}</span></div><div><b>😜 Funny habit</b><span>${esc(a.quirk)}</span></div></div>
+    <div class="toon-meters">${t.meters.map(([l, n]) => `<div class="tm"><span>${l}</span><div class="tm-bar"><i style="width:${n}%"></i></div><b>${n}</b></div>`).join('')}</div>
+    ${t.vibeMix.length ? `<div class="toon-mix">${t.vibeMix.map((m) => `<span style="--mc:${m.v.c}">${m.v.e} ${esc(m.v.n)} ${m.pct}%</span>`).join('')}</div>` : ''}
+    ${t.also ? `<div class="toon-also">…with a dash of <b>${t.also.e} ${esc(t.also.n)}</b></div>` : ''}
+  </div>`;
+}
+function deckHTML(t) {
+  const card = (x, mine, kind) => `<div class="mini-toon ${mine ? 'mine' : ''}" style="--tc:${x.c}">${mine ? '<span class="you">YOU!</span>' : ''}
+      <div class="mini-m">${burst(x.c)}<span>${x.e}</span></div><b>${esc(kind === 'v' ? x.adj : x.n)}</b><small>${esc(kind === 'v' ? x.n : '')}</small><p>${esc(x.def)}</p></div>`;
+  return `<h4 class="deck-h">How you travel <small>(8 types)</small></h4>
+    <div class="deck">${[...ARCH].sort((x, y) => (y.id === t.arch.id) - (x.id === t.arch.id)).map((x) => card(x, x.id === t.arch.id, 'a')).join('')}</div>
+    <h4 class="deck-h">What you love <small>(8 vibes · 64 combos)</small></h4>
+    <div class="deck">${[...VIBES].sort((x, y) => (y.id === t.vibe.id) - (x.id === t.vibe.id)).map((x) => card(x, x.id === t.vibe.id && t.arch.id !== 'rookie', 'v')).join('')}</div>`;
+}
+function travellerSummary(name, t, sm) {
+  const st = t.st;
+  if (!st.places) return `${esc(name)} is a <b>Packed Suitcase</b>: the passport is ready and waiting for its very first stamp. Add a place you’ve been to start the story!`;
+  const missing = CONT_ORDER.filter((c) => !st.continents.has(c)).map((c) => CONT[c]);
+  const busiest = sm.ys.length ? sm.ys.reduce((a, b) => (sm.years[b] > sm.years[a] ? b : a)) : null;
+  const parts = [];
+  parts.push(`${esc(name)} is a <b>${esc(t.name)}</b> ${t.arch.e}${t.vibe.e}, with <b>${st.places}</b> place${st.places > 1 ? 's' : ''} stamped across <b>${st.countries}</b> countr${st.countries > 1 ? 'ies' : 'y'} and <b>${st.cont}</b> continent${st.cont > 1 ? 's' : ''}${sm.ys[0] ? ` since ${sm.ys[0]}` : ''}.`);
+  if (sm.fav) parts.push(`The favourite is <b>${flag(sm.fav)} ${esc(cname(sm.fav))}</b> (${sm.top[0][1]} place${sm.top[0][1] > 1 ? 's' : ''})${busiest ? `, and <b>${busiest}</b> was the busiest travel year with ${sm.years[busiest]} trip${sm.years[busiest] > 1 ? 's' : ''}` : ''}.`);
+  if (t.vibeMix.length) parts.push(`Mostly drawn to <b>${esc(t.vibe.n.toLowerCase())}</b> spots${t.vibe2 ? `, with a soft spot for <b>${esc(t.vibe2.n.toLowerCase())}</b> places` : ''}.`);
+  if (st.p26) parts.push(`In 2026 so far: ${st.p26} place${st.p26 > 1 ? 's' : ''} in ${st.c26} countr${st.c26 > 1 ? 'ies' : 'y'}.`);
+  if (t.repeat >= 0.2) parts.push(`Loves going back: ${Math.round(t.repeat * 100)}% of places were visited more than once.`);
+  parts.push(missing.length ? `Next quest 🗺️: first stamp in <b>${esc(missing[0])}</b>${missing.length > 1 ? ` (${missing.length} continents still to unlock)` : ''}.` : 'All six continents unlocked: a true world explorer! 🌏');
+  return parts.join(' ');
+}
+
+/* ---------- World map (shared by Home and Map) ---------- */
+async function ensureWorld() {
+  if (!window.d3) await loadScript('https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js');
+  if (!window.topojson) await loadScript('https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js');
+  if (!WORLD) WORLD = await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json')).json();
+}
+function drawWorld(card, codes, byCountry, { zoom = true, H = 500 } = {}) {
+  const d3 = window.d3, W = 960;
+  const visitedNum = new Map();
+  for (const c of codes) { const cc = S.cByCode[c]; if (cc?.iso_num) visitedNum.set(String(cc.iso_num).padStart(3, '0'), c); }
+  const feats = topojson.feature(WORLD, WORLD.objects.countries).features;
+  const proj = d3.geoNaturalEarth1().fitExtent([[6, 6], [W - 6, H - 6]], { type: 'Sphere' }), path = d3.geoPath(proj);
+  card.innerHTML = '';
+  const svg = d3.select(card).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'World map of visited countries');
+  const defs = svg.append('defs');
+  const g1 = defs.append('linearGradient').attr('id', 'gold').attr('x1', 0).attr('y1', 0).attr('x2', 1).attr('y2', 1);
+  g1.append('stop').attr('offset', '0%').attr('stop-color', '#f8e3a4'); g1.append('stop').attr('offset', '100%').attr('stop-color', '#cf9d43');
+  svg.append('path').datum({ type: 'Sphere' }).attr('d', path).attr('fill', '#0f2342');
+  const g = svg.append('g');
+  g.append('path').datum(d3.geoGraticule10()).attr('d', path).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.06)').attr('stroke-width', 0.5);
+  const tip = document.createElement('div'); tip.className = 'map-tip hidden'; card.append(tip);
+  const showTip = (ev, text) => { const r = card.getBoundingClientRect(); tip.textContent = text; tip.style.left = (ev.clientX - r.left) + 'px'; tip.style.top = (ev.clientY - r.top) + 'px'; tip.classList.remove('hidden'); };
+  g.selectAll('path.c').data(feats).join('path').attr('class', 'c').attr('d', path)
+    .attr('fill', (d) => (visitedNum.has(String(d.id)) ? 'url(#gold)' : '#26385d'))
+    .attr('stroke', '#0c1830').attr('stroke-width', 0.4)
+    .on('pointermove click', (ev, d) => { const code = visitedNum.get(String(d.id)); showTip(ev, code ? `${flag(code)} ${cname(code)} · ${byCountry[code].length} place${byCountry[code].length > 1 ? 's' : ''}` : (d.properties?.name || '')); })
+    .on('pointerleave', () => tip.classList.add('hidden'));
+  const pins = codes.map((c) => S.cByCode[c]).filter((c) => c && c.lat != null && c.lng != null);
+  const pg = g.append('g');
+  const pin = pg.selectAll('g').data(pins).join('g').attr('transform', (c) => `translate(${proj([c.lng, c.lat])})`)
+    .on('pointermove click', (ev, c) => showTip(ev, `${flag(c.code)} ${c.name} · ${byCountry[c.code].length} place${byCountry[c.code].length > 1 ? 's' : ''}`));
+  pin.append('circle').attr('r', 7).attr('fill', 'rgba(255,213,107,.25)').append('animate').attr('attributeName', 'r').attr('values', '4;10;4').attr('dur', '2.6s').attr('repeatCount', 'indefinite');
+  pin.append('circle').attr('class', 'dot').attr('r', 3.6).attr('fill', '#ffd56b').attr('stroke', '#7a2234').attr('stroke-width', 1.4);
+  if (zoom) svg.call(d3.zoom().scaleExtent([1, 10]).translateExtent([[0, 0], [W, H]]).on('zoom', (ev) => {
+    g.attr('transform', ev.transform);
+    pin.attr('transform', (c) => `translate(${proj([c.lng, c.lat])}) scale(${1 / ev.transform.k})`);
+  }));
+}
+async function homeMap(codes, byCountry) {
+  try { await ensureWorld(); } catch (e) { const c = $('#homeMap'); if (c) c.innerHTML = `<p class="empty" style="padding:20px;color:#f3b6b0">${esc(e.message)}</p>`; return; }
+  const card = $('#homeMap'); if (S.view !== 'home' || !card) return;
+  drawWorld(card, codes, byCountry, { zoom: false });
+}
+
 /* ---------- Home (data page) ---------- */
 function mrz(o, st) {
   const nm = (o.name || o.email.split('@')[0]).toUpperCase().normalize('NFKD').replace(/[^A-Z ]/g, '').trim().replace(/\s+/g, '<');
@@ -281,14 +420,16 @@ function summary() {
   return { top, years, ys, first, fav: top[0] ? top[0][0] : null };
 }
 function renderHome() {
-  const o = S.owner, st = stats(), name = displayName(o), sm = summary();
+  const o = S.owner, st = stats(), name = displayName(o), sm = summary(), tt = travellerType();
+  const byCountry = {}; for (const s of S.stamps) (byCountry[s.country_code] ||= []).push(s.city);
+  const codes = Object.keys(byCountry).sort((a, b) => cname(a).localeCompare(cname(b)));
   const latest = [...S.stamps].sort((a, b) => b.updated_at - a.updated_at);
   const ng = nextGoal(st);
   const max = sm.top.length ? sm.top[0][1] : 1;
   const maxY = Math.max(1, ...Object.values(sm.years));
   const yrs = sm.ys.slice(-10);
   $('#main').innerHTML = `<div class="view">
-    <h2 class="h-title">${isMine() ? `Welcome back, ${esc(name)} ✈️` : `Passport of ${esc(name)}`}<small>${esc(rankTitle(st))}</small></h2>
+    <h2 class="h-title">${isMine() ? `Welcome back, ${esc(name)} ✈️` : `Passport of ${esc(name)}`}<small>${tt.arch.e} ${esc(tt.name)}</small></h2>
     <div class="datapage paper">
       ${GUILLOCHE}
       <div class="dp-head">
@@ -309,7 +450,7 @@ function renderHome() {
           <div class="dp-f"><span>Travelling since</span><b>${esc(sm.first)}</b></div>
           <div class="dp-f"><span>Favourite country</span><b>${sm.fav ? flag(sm.fav) + ' ' + esc(cname(sm.fav)) : '—'}</b></div>
           <div class="dp-f"><span>Latest stamp</span><b>${latest[0] ? flag(latest[0].country_code) + ' ' + esc(latest[0].city) : '—'}</b></div>
-          <div class="dp-f wide"><span>Rank / Pangkat</span><b class="rank">🎖 ${esc(rankTitle(st))}</b></div>
+          <div class="dp-f wide"><span>Traveller type</span><b class="rank">${tt.arch.e}${tt.vibe.e} ${esc(tt.name)}</b></div>
         </div>
         <div class="dp-ghost" aria-hidden="true">${esc(initials(name))}</div>
       </div>
@@ -329,13 +470,29 @@ function renderHome() {
       </div>` : ''}
       <div class="mrz">${mrz(o, st)}</div>
     </div>
+    <div class="section">
+      <h3 class="h-title" style="font-size:1.05rem">🎭 My Traveller Type</h3>
+      ${typeCardHTML(tt)}
+      <div class="sum-story paper"><h4>📝 Traveller summary</h4><p>${travellerSummary(esc(name), tt, sm)}</p></div>
+    </div>
+    <div class="section">
+      <h3 class="h-title" style="font-size:1.05rem">🗺️ Countries I’ve been<small>${st.countries} highlighted</small></h3>
+      <div class="map-card home-map" id="homeMap"><p class="empty" style="color:#9fb0cd;padding:30px;text-align:center">Loading world map… 🌍</p></div>
+      <div class="country-chips">${codes.map((c) => `<span>${flag(c)} ${esc(cname(c))} · ${byCountry[c].length}</span>`).join('') || '<span>No countries yet — add a stamp to light up the map!</span>'}</div>
+      <div class="row" style="margin-top:10px"><button class="btn btn-ghost btn-sm map-open" data-act="go-map">🔍 Open full map</button></div>
+    </div>
     ${ng ? `<div class="next-card"><b>Next reward:</b> ${ng.ico} ${esc(ng.t)} — ${esc(ng.d)}<div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (st[ng.k] / ng.n) * 100).toFixed(0)}%"></div></div><small style="color:#9fb0cd">${st[ng.k]} / ${ng.n}</small></div>` : ''}
     <div class="section">
       <h3 class="h-title" style="font-size:1.05rem">Recent stamps</h3>
       ${latest.length ? `<div class="paper" style="border-radius:16px;padding:16px"><div class="stamp-grid">${latest.slice(0, 6).map(stampHTML).join('')}</div></div>`
         : `<div class="next-card">No stamps yet. <button class="btn btn-gold btn-sm" data-act="add-stamp">+ Add your first stamp</button></div>`}
     </div>
+    <div class="section">
+      <h3 class="h-title" style="font-size:1.05rem">🃏 Traveller type cards</h3>
+      ${deckHTML(tt)}
+    </div>
   </div>`;
+  homeMap(codes, byCountry);
 }
 
 /* ---------- Passport flip-book ---------- */
@@ -585,42 +742,9 @@ async function renderMap() {
     <div class="legend"><span><i class="sw" style="background:linear-gradient(135deg,#f6dc93,#d1a24a)"></i>Visited</span><span><i class="sw" style="background:#26385d"></i>Not yet</span><span>📍 pin = visited country</span></div>
     <div class="country-chips">${codes.map((c) => `<span>${flag(c)} ${esc(cname(c))} · ${byCountry[c].length}</span>`).join('') || '<span>No countries yet — add a stamp to light up the map!</span>'}</div>
   </div>`;
-  try {
-    if (!window.d3) await loadScript('https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js');
-    if (!window.topojson) await loadScript('https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js');
-    if (!WORLD) WORLD = await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json')).json();
-  } catch (e) { $('#mapCard').innerHTML = `<p class="empty" style="padding:30px;color:#f3b6b0">${esc(e.message)}</p>`; return; }
+  try { await ensureWorld(); } catch (e) { $('#mapCard').innerHTML = `<p class="empty" style="padding:30px;color:#f3b6b0">${esc(e.message)}</p>`; return; }
   if (S.view !== 'map') return;
-  const d3 = window.d3, W = 960, H = 500;
-  const visitedNum = new Map();
-  for (const c of codes) { const cc = S.cByCode[c]; if (cc?.iso_num) visitedNum.set(String(cc.iso_num).padStart(3, '0'), c); }
-  const feats = topojson.feature(WORLD, WORLD.objects.countries).features;
-  const proj = d3.geoNaturalEarth1().fitExtent([[6, 6], [W - 6, H - 6]], { type: 'Sphere' }), path = d3.geoPath(proj);
-  const card = $('#mapCard'); card.innerHTML = '';
-  const svg = d3.select(card).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'World map of visited countries');
-  const defs = svg.append('defs');
-  const g1 = defs.append('linearGradient').attr('id', 'gold').attr('x1', 0).attr('y1', 0).attr('x2', 1).attr('y2', 1);
-  g1.append('stop').attr('offset', '0%').attr('stop-color', '#f8e3a4'); g1.append('stop').attr('offset', '100%').attr('stop-color', '#cf9d43');
-  svg.append('path').datum({ type: 'Sphere' }).attr('d', path).attr('fill', '#0f2342');
-  const g = svg.append('g');
-  g.append('path').datum(d3.geoGraticule10()).attr('d', path).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.06)').attr('stroke-width', 0.5);
-  const tip = document.createElement('div'); tip.className = 'map-tip hidden'; card.append(tip);
-  const showTip = (ev, text) => { const r = card.getBoundingClientRect(); tip.textContent = text; tip.style.left = (ev.clientX - r.left) + 'px'; tip.style.top = (ev.clientY - r.top) + 'px'; tip.classList.remove('hidden'); };
-  g.selectAll('path.c').data(feats).join('path').attr('class', 'c').attr('d', path)
-    .attr('fill', (d) => (visitedNum.has(String(d.id)) ? 'url(#gold)' : '#26385d'))
-    .attr('stroke', '#0c1830').attr('stroke-width', 0.4)
-    .on('pointermove click', (ev, d) => { const code = visitedNum.get(String(d.id)); showTip(ev, code ? `${flag(code)} ${cname(code)} · ${byCountry[code].length} place${byCountry[code].length > 1 ? 's' : ''}` : (d.properties?.name || '')); })
-    .on('pointerleave', () => tip.classList.add('hidden'));
-  const pins = codes.map((c) => S.cByCode[c]).filter((c) => c && c.lat != null && c.lng != null);
-  const pg = g.append('g');
-  const pin = pg.selectAll('g').data(pins).join('g').attr('transform', (c) => `translate(${proj([c.lng, c.lat])})`)
-    .on('pointermove click', (ev, c) => showTip(ev, `${flag(c.code)} ${c.name} · ${byCountry[c.code].length} place${byCountry[c.code].length > 1 ? 's' : ''}`));
-  pin.append('circle').attr('r', 7).attr('fill', 'rgba(255,213,107,.25)').append('animate').attr('attributeName', 'r').attr('values', '4;10;4').attr('dur', '2.6s').attr('repeatCount', 'indefinite');
-  pin.append('circle').attr('class', 'dot').attr('r', 3.6).attr('fill', '#ffd56b').attr('stroke', '#7a2234').attr('stroke-width', 1.4);
-  svg.call(d3.zoom().scaleExtent([1, 10]).translateExtent([[0, 0], [W, H]]).on('zoom', (ev) => {
-    g.attr('transform', ev.transform);
-    pin.attr('transform', (c) => `translate(${proj([c.lng, c.lat])}) scale(${1 / ev.transform.k})`);
-  }));
+  drawWorld($('#mapCard'), codes, byCountry);
 }
 
 /* ---------- Admin ---------- */
@@ -739,6 +863,7 @@ document.addEventListener('click', async (e) => {
   const a = el.dataset.act, id = el.dataset.id, email = el.dataset.email;
   switch (a) {
     case 'close': closeModal(); break;
+    case 'go-map': go('map'); break;
     case 'view-self': setViewEmail(S.me.email); break;
     case 'open-stamp': openStamp(id); break;
     case 'add-stamp': openStampForm({ code: el.dataset.code }); break;
@@ -780,7 +905,8 @@ document.addEventListener('click', async (e) => {
     }
     case 'edit-name': openNameForm(email); break;
     case 'change-pw': openPwForm(); break;
-    case 'logout': await api('/logout', { method: 'POST' }).catch(() => {}); S.me = null; history.replaceState(null, '', '/'); showAuth('password'); break;
+    case 'logout': if (el.classList.contains('logout-btn') && !confirmBox('Log out of My Travel Passport?')) return;
+      await api('/logout', { method: 'POST' }).catch(() => {}); S.me = null; history.replaceState(null, '', '/'); showAuth('password'); break;
     case 'copy': try { await navigator.clipboard.writeText(el.dataset.text); toast('Copied 📋'); } catch { toast('Copy failed — select and copy manually', true); } break;
     case 'admin-view': await setViewEmail(email); go('passport'); break;
     case 'admin-pin': await busy(el, async () => showPins(await api('/admin/pins', { method: 'POST', body: { email } }), email)); renderAdminQuiet(); break;

@@ -11,6 +11,8 @@ Here is the expanded text version: 195 countries with their capitals and major m
 - Brunei: Bandar Seri Begawan, Kuala Belait, Seria, Tutong, Bangar
 - Cambodia: Phnom Penh, Siem Reap, Battambang, Sihanoukville, Kampong Cham, Poipet, Kampot, Kep
 - China: Beijing, Shanghai, Guangzhou, Shenzhen, Chengdu, Chongqing, Tianjin, Wuhan, Hangzhou, Xi'an, Nanjing, Suzhou
+- Hong Kong: Hong Kong, Tai O, Lantau Island, Cheung Chau, Lamma Island, Sai Kung
+- Macau: Macau
 - Cyprus: Nicosia, Limassol, Larnaca, Paphos, Famagusta, Kyrenia
 - Georgia: Tbilisi, Batumi, Kutaisi, Rustavi, Gori, Zugdidi, Telavi
 - India: New Delhi, Mumbai, Bengaluru, Chennai, Kolkata, Hyderabad, Ahmedabad, Pune, Surat, Jaipur, Lucknow, Kanpur
@@ -148,11 +150,11 @@ Here is the expanded text version: 195 countries with their capitals and major m
 - Serbia: Belgrade, Novi Sad, Niš, Kragujevac, Subotica
 - Slovakia: Bratislava, Košice, Prešov, Žilina, Nitra
 - Slovenia: Ljubljana, Maribor, Celje, Kranj, Koper
-- Spain: Madrid, Barcelona, Valencia, Seville, Zaragoza, Málaga, Murcia, Palma, Bilbao
+- Spain: Madrid, Barcelona, Valencia, Seville, Zaragoza, Málaga, Murcia, Palma, Bilbao, Toledo, Segovia, Ávila, El Escorial, Córdoba
 - Sweden: Stockholm, Gothenburg, Malmö, Uppsala, Västerås, Örebro
 - Switzerland: Bern, Zurich, Geneva, Basel, Lausanne, Lucerne
 - Ukraine: Kyiv, Kharkiv, Odesa, Lviv, Dnipro, Zaporizhzhia, Vinnytsia
-- United Kingdom: London, Birmingham, Manchester, Glasgow, Liverpool, Leeds, Edinburgh, Bristol, Cardiff, Belfast
+- United Kingdom: London, Birmingham, Manchester, Glasgow, Liverpool, Leeds, Edinburgh, Bristol, Cardiff, Belfast, Chester, York, Blackpool, Conwy, Llandudno, Southport, Windermere
 - Vatican City: Vatican City
 
 ## North America
@@ -174,12 +176,12 @@ Here is the expanded text version: 195 countries with their capitals and major m
 - Jamaica: Kingston, Montego Bay, Spanish Town, Portmore
 - Mexico: Mexico City, Guadalajara, Monterrey, Puebla, Tijuana, León, Mérida, Cancún, Querétaro
 - Nicaragua: Managua, León, Granada, Masaya
-- Panama: Panama City, Colón, David, La Chorrera
+- Panama: Panama City, Colón, David, La Chorrera, Taboga Island, El Valle de Antón, Portobelo, Gamboa, San Blas Islands, Boquete
 - Saint Kitts and Nevis: Basseterre, Charlestown, Sandy Point Town
 - Saint Lucia: Castries, Soufrière, Vieux Fort
 - Saint Vincent and the Grenadines: Kingstown, Georgetown, Barrouallie
 - Trinidad and Tobago: Port of Spain, San Fernando, Chaguanas, Arima
-- United States: Washington, D.C., New York City, Los Angeles, Chicago, Houston, Phoenix, Philadelphia, San Antonio, San Diego, Dallas
+- United States: Washington, D.C., New York City, Los Angeles, Chicago, Houston, Phoenix, Philadelphia, San Antonio, San Diego, Dallas, Austin, Fredericksburg, New Braunfels, Gruene, Wimberley, Lockhart, Galveston, Brenham, College Station
 
 ## South America
 
@@ -198,7 +200,7 @@ Here is the expanded text version: 195 countries with their capitals and major m
 
 ## Oceania
 
-- Australia: Canberra, Sydney, Melbourne, Brisbane, Perth, Adelaide, Gold Coast, Newcastle, Wollongong, Hobart, Darwin
+- Australia: Canberra, Sydney, Melbourne, Brisbane, Perth, Adelaide, Gold Coast, Newcastle, Wollongong, Hobart, Darwin, Fremantle, Mandurah, Busselton, York, Rottnest Island, Margaret River, Broome, Kalbarri, Esperance, Port Douglas, Noosa, Airlie Beach, Agnes Water & 1770, Longreach, Mission Beach, Cooktown, Stanthorpe, Toowoomba, Tamborine Mountain, Byron Bay, Bowral, Yamba, Bellingen, Broken Hill, Kiama, Thredbo, Orange, Echuca, Port Fairy, Beechworth, Lorne, Daylesford, Torquay, Bendigo, Mildura, Bicheno, St Helens, Stanley, Richmond, Launceston, Port Arthur, Willunga, Hahndorf, Robe, Port Lincoln, Clare, Yulara, Katherine, Alice Springs
 - Fiji: Suva, Lautoka, Nadi, Labasa
 - Kiribati: South Tarawa, Betio, Bikenibeu
 - Marshall Islands: Majuro, Ebeye, Jaluit

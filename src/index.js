@@ -104,9 +104,18 @@ let seeded = false;
 const lit = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : "'" + String(v).replace(/'/g, "''") + "'");
 // v1.2.0: places added after the first seed. Runs once per database (tracked in app_meta),
 // so if an admin later removes one of these places it will not come back.
-const NEW_PLACES = { 'places-v1.2.0': [['KR', 'Paju'], ['KR', 'Jeju'], ['MY', 'Langkawi']] };
+const NEW_COUNTRIES = [['HK', '344', 'Hong Kong', 'AS', 22.3, 114.17], ['MO', '446', 'Macau', 'AS', 22.17, 113.55]];
+const NEW_PLACES = {
+  'places-v1.2.0': [['KR', 'Paju'], ['KR', 'Jeju'], ['MY', 'Langkawi']],
+  'places-v1.2.0b': [['ES', "Toledo"], ['ES', "Segovia"], ['ES', "Ávila"], ['ES', "El Escorial"], ['ES', "Córdoba"], ['AU', "Fremantle"], ['AU', "Mandurah"], ['AU', "Busselton"], ['AU', "York"], ['AU', "Rottnest Island"], ['AU', "Margaret River"], ['AU', "Broome"], ['AU', "Kalbarri"], ['AU', "Esperance"], ['AU', "Port Douglas"], ['AU', "Noosa"], ['AU', "Airlie Beach"], ['AU', "Agnes Water & 1770"], ['AU', "Longreach"], ['AU', "Mission Beach"], ['AU', "Cooktown"], ['AU', "Stanthorpe"], ['AU', "Toowoomba"], ['AU', "Tamborine Mountain"], ['AU', "Byron Bay"], ['AU', "Bowral"], ['AU', "Yamba"], ['AU', "Bellingen"], ['AU', "Broken Hill"], ['AU', "Kiama"], ['AU', "Thredbo"], ['AU', "Orange"], ['AU', "Echuca"], ['AU', "Port Fairy"], ['AU', "Beechworth"], ['AU', "Lorne"], ['AU', "Daylesford"], ['AU', "Torquay"], ['AU', "Bendigo"], ['AU', "Mildura"], ['AU', "Bicheno"], ['AU', "St Helens"], ['AU', "Stanley"], ['AU', "Richmond"], ['AU', "Launceston"], ['AU', "Port Arthur"], ['AU', "Willunga"], ['AU', "Hahndorf"], ['AU', "Robe"], ['AU', "Port Lincoln"], ['AU', "Clare"], ['AU', "Yulara"], ['AU', "Katherine"], ['AU', "Alice Springs"], ['GB', "Chester"], ['GB', "York"], ['GB', "Blackpool"], ['GB', "Conwy"], ['GB', "Llandudno"], ['GB', "Southport"], ['GB', "Windermere"], ['HK', "Hong Kong"], ['HK', "Tai O"], ['HK', "Lantau Island"], ['HK', "Cheung Chau"], ['HK', "Lamma Island"], ['HK', "Sai Kung"], ['MO', "Macau"], ['PA', "Taboga Island"], ['PA', "El Valle de Antón"], ['PA', "Portobelo"], ['PA', "Gamboa"], ['PA', "San Blas Islands"], ['PA', "Boquete"], ['US', "Austin"], ['US', "Fredericksburg"], ['US', "New Braunfels"], ['US', "Gruene"], ['US', "Wimberley"], ['US', "Lockhart"], ['US', "Galveston"], ['US', "Brenham"], ['US', "College Station"]],
+};
 async function addNewPlaces(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT)').run();
+  const cdone = await env.DB.prepare('SELECT v FROM app_meta WHERE k=?').bind('countries-v1.2.0b').first();
+  if (!cdone) await env.DB.batch([
+    ...NEW_COUNTRIES.map((c) => env.DB.prepare('INSERT OR IGNORE INTO countries(code,iso_num,name,continent,lat,lng) VALUES(?,?,?,?,?,?)').bind(...c)),
+    env.DB.prepare('INSERT OR REPLACE INTO app_meta(k,v) VALUES(?,?)').bind('countries-v1.2.0b', String(Date.now())),
+  ]);
   for (const [key, list] of Object.entries(NEW_PLACES)) {
     const done = await env.DB.prepare('SELECT v FROM app_meta WHERE k=?').bind(key).first();
     if (done) continue;

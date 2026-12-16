@@ -15,7 +15,7 @@ Live: https://my-travel-passport.listedin.org
 - **Snow effect** on the login page and every other page (❄ button to toggle it).
 - **Themed stamps (v1.2.0).** Each stamp is drawn in ink with a landmark that fits the place (Eiffel Tower for Paris, Petronas Towers for Kuala Lumpur, windmill for the Netherlands, N Seoul Tower, Jeju volcano, Langkawi eagle and more), in one of six frame designs with a local entry word (MASUK, 입국, EINREISE, AANKOMST…). Stamps are smaller, three across.
 - **Passport data page (v1.2.0).** Home page styled like a real passport data page: guilloché security pattern, signature, ink-seal stats, top countries and trips-by-year summaries, MRZ.
-- **Catalog.** 195 countries and 1,212 places from `places-source.txt`, loaded into D1 automatically on first run. Members pick stamps from this catalog and can request a missing place.
+- **Catalog.** 197 countries (incl. Hong Kong and Macau) and 1,295 places from `places-source.txt`, loaded into D1 automatically on first run. Members pick stamps from this catalog and can request a missing place.
 
 ## Access
 - **Admins:** rid.learn@gmail.com, riduan76@gmail.com. Admins have their own passports, can view and edit any member's passport, add or remove places and countries in the catalog, invite or remove members, generate Family PINs, and approve reset requests.

@@ -56,12 +56,25 @@
     'Shanghai': 'skyline', 'Hanoi': 'pagoda', 'Ho Chi Minh City': 'skyline', 'Siem Reap': 'pagoda', 'Marrakesh': 'mosque',
     'Barcelona': 'cathedral', 'Lisbon': 'anchor', 'Male': 'palm', 'Malé': 'palm', 'Bandar Seri Begawan': 'mosque',
     'Kathmandu': 'pagoda', 'Pokhara': 'mountain', 'Auckland': 'skyline', 'Queenstown': 'mountain', 'Vancouver': 'mountain',
+    // v1.2.0b list
+    'Toledo': 'castle', 'Segovia': 'colosseum', 'Ávila': 'castle', 'El Escorial': 'cathedral', 'ES:Córdoba': 'mosque',
+    'Fremantle': 'anchor', 'Mandurah': 'wave', 'Busselton': 'anchor', 'Rottnest Island': 'palm', 'Broome': 'palm', 'Esperance': 'wave',
+    'Kalbarri': 'wave', 'Port Douglas': 'palm', 'Noosa': 'wave', 'Airlie Beach': 'palm', 'Agnes Water & 1770': 'wave', 'Mission Beach': 'palm',
+    'Tamborine Mountain': 'mountain', 'Byron Bay': 'wave', 'Yamba': 'wave', 'Kiama': 'wave', 'Thredbo': 'snow', 'Torquay': 'wave', 'Lorne': 'wave',
+    'Port Fairy': 'anchor', 'Echuca': 'anchor', 'Bicheno': 'wave', 'St Helens': 'wave', 'Stanley': 'mountain', 'Port Arthur': 'castle',
+    'Port Lincoln': 'anchor', 'Robe': 'wave', 'Yulara': 'dunes', 'Alice Springs': 'dunes', 'Katherine': 'mountain', 'Darwin': 'palm',
+    'Perth': 'skyline', 'Chester': 'castle', 'GB:York': 'cathedral', 'Blackpool': 'tower', 'Conwy': 'castle', 'Llandudno': 'wave',
+    'Southport': 'anchor', 'Windermere': 'mountain', 'Liverpool': 'anchor', 'Manchester': 'skyline', 'Hong Kong': 'skyline', 'Macau': 'cathedral',
+    'Lantau Island': 'mountain', 'Tai O': 'anchor', 'Cheung Chau': 'palm', 'Lamma Island': 'palm', 'Sai Kung': 'anchor', 'Shenzhen': 'skyline',
+    'Panama City': 'skyline', 'Taboga Island': 'palm', 'El Valle de Antón': 'volcano', 'Portobelo': 'castle', 'Colón': 'anchor', 'Gamboa': 'palm',
+    'San Blas Islands': 'palm', 'Boquete': 'mountain', 'Austin': 'skyline', 'Houston': 'skyline', 'Galveston': 'wave', 'New Braunfels': 'wave',
+    'San Antonio': 'tower', 'Fredericksburg': 'windmill',
     'Toronto': 'skyline', 'Chicago': 'skyline', 'Los Angeles': 'palm', 'Washington D.C.': 'gate',
   };
   // Country default motif
   const COUNTRY = {
     JP: 'fuji', CN: 'pagoda', KR: 'pagoda', VN: 'pagoda', TH: 'pagoda', KH: 'pagoda', LA: 'pagoda', MM: 'pagoda', NP: 'mountain', BT: 'mountain',
-    MY: 'palm', ID: 'palm', PH: 'palm', MV: 'palm', LK: 'palm', FJ: 'palm', SG: 'mbs', BN: 'mosque',
+    HK: 'skyline', MO: 'cathedral', PA: 'palm', MY: 'palm', ID: 'palm', PH: 'palm', MV: 'palm', LK: 'palm', FJ: 'palm', SG: 'mbs', BN: 'mosque',
     SA: 'mosque', AE: 'burj', QA: 'skyline', KW: 'skyline', BH: 'skyline', OM: 'mosque', JO: 'dunes', IR: 'mosque', IQ: 'mosque', TR: 'mosque',
     PK: 'mosque', UZ: 'mosque', EG: 'pyramid', MA: 'mosque', TN: 'mosque', DZ: 'dunes', LY: 'dunes', SD: 'dunes',
     NL: 'windmill', BE: 'canal', DE: 'castle', FR: 'eiffel', GB: 'castle', IE: 'castle', IT: 'colosseum', GR: 'colosseum', ES: 'cathedral', PT: 'anchor',
@@ -75,7 +88,7 @@
     MY: 'MASUK', ID: 'MASUK', BN: 'MASUK', KR: '입국 · ENTRY', JP: '入国 · ENTRY', CN: '入境 · ENTRY', TH: 'ขาเข้า · ENTRY',
     DE: 'EINREISE', AT: 'EINREISE', CH: 'EINREISE', NL: 'AANKOMST', BE: 'ENTRÉE', FR: 'ENTRÉE', LU: 'ENTRÉE', IT: 'INGRESSO',
     ES: 'ENTRADA', PT: 'ENTRADA', BR: 'ENTRADA', MX: 'ENTRADA', TR: 'GİRİŞ', SA: 'ARRIVAL · وصول', AE: 'ARRIVAL · وصول',
-    QA: 'ARRIVAL · وصول', EG: 'ARRIVAL · وصول', VN: 'NHẬP CẢNH', PH: 'ARRIVAL', SG: 'ARRIVED',
+    QA: 'ARRIVAL · وصول', EG: 'ARRIVAL · وصول', VN: 'NHẬP CẢNH', HK: '入境 · ARRIVAL', MO: '入境 · ENTRADA', PH: 'ARRIVAL', SG: 'ARRIVED',
   };
   const WORDS = ['ARRIVED', 'ADMITTED', 'ENTRY', 'VISITED', 'IMMIGRATION'];
   const SHAPES = ['circle', 'postage', 'oval', 'octagon', 'ribbon', 'arch'];
@@ -128,7 +141,7 @@
         <text x="60" y="84" font-size="${fs}" text-anchor="middle" class="st-b">${esc(city)}</text>
         <path d="M24 90h72" stroke-width="1.2"/><text x="60" y="101" font-size="8.6" text-anchor="middle" class="st-b">${esc(yr)}</text>`;
     } else if (shape === 'oval') {
-      const fs = fit(city, 84, 12.5);
+      const fs = fit(city, 74, 12.5);
       g = `<ellipse cx="60" cy="60" rx="57" ry="43" stroke-width="3"/><ellipse cx="60" cy="60" rx="51" ry="37.5" stroke-width="1.2"/>
         ${icon(m, 46, 23, 28)}
         <text x="60" y="66" font-size="${fs}" text-anchor="middle" class="st-b">${esc(city)}</text>

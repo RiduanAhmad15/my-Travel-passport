@@ -30,3 +30,6 @@ CREATE TABLE IF NOT EXISTS stamps (
 CREATE INDEX IF NOT EXISTS idx_stamps_email ON stamps(email);
 CREATE TABLE IF NOT EXISTS photos (
   stamp_id INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER);
+CREATE TABLE IF NOT EXISTS access_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL, name TEXT, message TEXT, created_at INTEGER,
+  status TEXT NOT NULL DEFAULT 'pending', handled_by TEXT, handled_at INTEGER);

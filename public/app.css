@@ -351,3 +351,62 @@ main{max-width:1000px;margin:0 auto;padding:18px 16px 110px;position:relative;z-
   .tbl td{padding:8px 4px}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* ───────── v1.3.0 cartoon stamps ───────── */
+.stamp{mix-blend-mode:normal!important;filter:drop-shadow(3px 4px 0 rgba(30,22,50,.28))}
+.stamp:hover,.stamp:focus-visible{filter:drop-shadow(4px 6px 0 rgba(30,22,50,.3))}
+.st-svg.cartoon text{font-family:'Baloo 2','Inter',system-ui,sans-serif;font-weight:800;letter-spacing:.03em}
+.st-svg.cartoon .st-s{font-weight:700;letter-spacing:.08em}
+.st-svg.cartoon .st-rev{fill:#fff}
+.stamp-hero{mix-blend-mode:normal!important;filter:drop-shadow(3px 4px 0 rgba(30,22,50,.28))}
+.cstamps{border-radius:18px;padding:18px 12px}
+.cstamp{max-width:150px}
+.qs-done{text-align:center}.qs-done .qs-chips{justify-content:center}
+.qs-done-stamp{width:140px;margin:4px auto 6px;animation:stampDrop .6s cubic-bezier(.2,1.6,.4,1) both;filter:drop-shadow(3px 4px 0 rgba(30,22,50,.28))}
+@keyframes stampDrop{0%{transform:scale(2.2) rotate(-18deg);opacity:0}100%{transform:scale(1) rotate(-6deg);opacity:1}}
+
+/* ───────── travel cat ───────── */
+.cat-run{position:relative;height:104px;overflow:hidden;margin:2px 0 14px;border-radius:16px;
+  background:linear-gradient(180deg,rgba(76,201,240,.10),rgba(255,255,255,.06));border:1px solid rgba(217,182,111,.2)}
+.cat-ground{position:absolute;left:0;right:0;bottom:0;height:12px;background:#f4f8fc;border-radius:50% 50% 0 0/100% 100% 0 0}
+.cat-sky{position:absolute;top:8px;left:0;font-size:1rem;color:#f6e2b0;animation:skyplane 18s linear infinite;opacity:.8}
+@keyframes skyplane{from{left:110%}to{left:-10%}}
+.cat-walker{position:absolute;bottom:4px;left:-180px;width:160px;animation:catwalk 16s linear infinite}
+@keyframes catwalk{from{left:-180px}to{left:100%}}
+.cat-svg{display:block;width:100%;height:auto;overflow:visible}
+.cat-body{animation:catbob .5s ease-in-out infinite alternate}
+@keyframes catbob{to{transform:translateY(-2px)}}
+.cat-svg .leg{transform-box:fill-box;transform-origin:50% 0;animation:step .5s ease-in-out infinite alternate}
+.cat-svg .l2,.cat-svg .l3{animation-direction:alternate-reverse}
+@keyframes step{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+.cat-svg .tail{transform-box:fill-box;transform-origin:100% 100%;animation:tail 1.2s ease-in-out infinite alternate}
+@keyframes tail{to{transform:rotate(12deg)}}
+.cat-svg .wheel{animation:wheel .6s linear infinite}
+@keyframes wheel{to{transform:rotate(360deg)}}
+.cat-svg .eyes{transform-box:fill-box;transform-origin:50% 50%;animation:blink 4s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.cat-svg .scarf{transform-box:fill-box;transform-origin:100% 0;animation:scarf .4s ease-in-out infinite alternate}
+@keyframes scarf{to{transform:rotate(-8deg)}}
+.cat-svg .suitcase{animation:bump .25s ease-in-out infinite alternate}
+@keyframes bump{to{transform:translateY(-1px)}}
+
+/* ───────── Quick Stamp ───────── */
+.qs-step{display:flex;align-items:center;gap:8px;font-weight:800;margin:14px 0 8px;color:var(--ink)}
+.qs-n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--cover);color:#fff3d6;font-size:.8rem;flex:none}
+.qs-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.qs-countries{max-height:190px;overflow:auto;padding:2px}
+.qs-places{max-height:260px;overflow:auto;padding:2px}
+.qs-chip{border:1.5px solid var(--line);background:#fffdf7;color:var(--ink);border-radius:999px;padding:8px 13px;font-size:.88rem;font-weight:600;min-height:40px}
+.qs-chip small{opacity:.75}
+.qs-chip.on{background:var(--ink);color:#f6e2b0;border-color:var(--ink)}
+.qs-chip.place.on{background:#1b7f4b;border-color:#1b7f4b;color:#fff}
+.qs-more{font-size:.8rem;color:var(--muted);align-self:center;padding:4px}
+.qs-years .chip{min-height:40px}
+.qs-go{margin-top:14px;font-size:1.02rem;padding:14px}
+.join-link{margin-top:8px;font-weight:700}
+
+/* ───────── home map with zoom buttons ───────── */
+.map-wrap{position:relative}
+.map-zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:3}
+.map-zoom button{width:36px;height:36px;border-radius:10px;border:1px solid rgba(217,182,111,.5);background:rgba(11,20,38,.85);color:#f6e2b0;font-size:1.1rem;font-weight:700}
+@media (prefers-reduced-motion:reduce){.cat-walker{left:30%;animation:none}.cat-sky{display:none}}

@@ -1,4 +1,4 @@
-/* my-Travel-passport · v1.2.0 · themed ink stamps · Developed by MohdRiduan */
+/* my-Travel-passport · v1.3.0 · cartoon sticker stamps · Developed by MohdRiduan */
 /* Each stamp is drawn as SVG: a frame shape + a landmark motif that matches the place. */
 (function () {
   // ---- Landmark motifs (40×40 line art, ink = currentColor) ----
@@ -92,6 +92,17 @@
   };
   const WORDS = ['ARRIVED', 'ADMITTED', 'ENTRY', 'VISITED', 'IMMIGRATION'];
   const SHAPES = ['circle', 'postage', 'oval', 'octagon', 'ribbon', 'arch'];
+  // v1.3.0 cartoon palettes: bg = outer band, inner = card colour, blob = motif sun, acc = ribbon/stars, ink = outlines & text
+  const PAL = [
+    { bg: '#ff6b6b', inner: '#fff4e0', blob: '#ffd166', acc: '#ff6b6b', star: '#ffd166', ink: '#2b2140' },
+    { bg: '#4cc9f0', inner: '#f1fbff', blob: '#ffd166', acc: '#4361ee', star: '#ffd166', ink: '#1d2a5b' },
+    { bg: '#06d6a0', inner: '#f0fff8', blob: '#ffe66d', acc: '#118ab2', star: '#ffe66d', ink: '#123a33' },
+    { bg: '#ffd166', inner: '#fffbea', blob: '#ff9f68', acc: '#ef476f', star: '#ef476f', ink: '#3d2a12' },
+    { bg: '#b388eb', inner: '#f8f3ff', blob: '#ffd6e8', acc: '#7b2cbf', star: '#ffd166', ink: '#2e1a47' },
+    { bg: '#ff9f1c', inner: '#fff6ea', blob: '#ffe66d', acc: '#2ec4b6', star: '#2ec4b6', ink: '#3a2310' },
+    { bg: '#f72585', inner: '#fff0f7', blob: '#ffd166', acc: '#7209b7', star: '#4cc9f0', ink: '#3a0c2a' },
+    { bg: '#90be6d', inner: '#f5fbef', blob: '#f9c74f', acc: '#277da1', star: '#f9c74f', ink: '#1f3a1a' },
+  ];
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hash = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -112,7 +123,8 @@
   // Font size so text fits a width (mono ≈ 0.62em per Latin char, ≈1em for Korean/Japanese/Thai etc.)
   const ems = (t) => [...t].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x24f ? 1 : 0.62), 0) || 1;
   const fit = (txt, width, max) => Math.max(4.6, Math.min(max, width / ems(txt))).toFixed(1);
-  const star = (x, y, r = 3) => `<path d="M${x} ${y - r}l${r * .3} ${r * .7} ${r * .7} .3-${r * .7} ${r * .3}-${r * .3} ${r * .7}-${r * .3}-${r * .7}-${r * .7}-${r * .3} ${r * .7}-${r * .3}z" fill="currentColor" stroke="none"/>`;
+  let STAR_FILL = 'currentColor';
+  const star = (x, y, r = 3) => `<path d="M${x} ${y - r}l${r * .3} ${r * .7} ${r * .7} .3-${r * .7} ${r * .3}-${r * .3} ${r * .7}-${r * .3}-${r * .7}-${r * .7}-${r * .3} ${r * .7}-${r * .3}z" fill="${STAR_FILL}" stroke="currentColor" stroke-width=".8"/>`;
 
   function stampSVG(s, opts = {}) {
     const h = hash(s.id + s.city);
@@ -122,28 +134,34 @@
     const word = WORD[code] || WORDS[(h >>> 9) % WORDS.length];
     const yr = opts.year || '';
     const uid = 'sp' + (opts.uid || '') + s.id;
-    const ink = 'inkf' + ((h >>> 12) % 3);
-    let g = '';
+    const P = PAL[(opts.pal ?? (h >>> 14)) % PAL.length];
+    STAR_FILL = P.star;
+    // motif sits on a coloured "sun" blob for the cartoon look
+    const ic = (name, x, y, size) => `<circle cx="${x + size / 2}" cy="${y + size / 2}" r="${(size * .5).toFixed(1)}" fill="${P.blob}" stroke="none"/>` + icon(name, x, y, size, 2.6);
+    let g = '', fills = '';
     if (shape === 'circle') {
       const fs = fit(city, 108, 12);
+      fills = `<circle cx="60" cy="60" r="56" fill="${P.bg}"/><circle cx="60" cy="60" r="49.5" fill="${P.inner}"/>`;
       g = `<circle cx="60" cy="60" r="56" stroke-width="3"/><circle cx="60" cy="60" r="49.5" stroke-width="1.3"/>
         <path id="${uid}t" d="M19 60a41 41 0 0 1 82 0" fill="none" stroke="none"/><path id="${uid}b" d="M13 60a47 47 0 0 0 94 0" fill="none" stroke="none"/>
         <text font-size="${fs}" class="st-b"><textPath href="#${uid}t" startOffset="50%" text-anchor="middle">${esc(city)}</textPath></text>
         <text font-size="${fit(code + ' · ' + word, 84, 7.4)}" class="st-s"><textPath href="#${uid}b" startOffset="50%" text-anchor="middle">${esc(code + ' · ' + word)}</textPath></text>
-        ${star(12.5, 60, 3)}${star(107.5, 60, 3)}${icon(m, 41, 36, 38)}
+        ${star(12.5, 60, 3)}${star(107.5, 60, 3)}${ic(m, 41, 36, 38)}
         <text x="60" y="88" font-size="9" text-anchor="middle" class="st-b">${esc(yr)}</text>`;
     } else if (shape === 'postage') {
       const fs = fit(city, 80, 12.5);
+      fills = `<rect x="9" y="5" width="102" height="110" rx="3" fill="${P.bg}"/><rect x="16" y="12" width="88" height="96" rx="2" fill="${P.inner}"/>`;
       g = `<rect x="9" y="5" width="102" height="110" rx="3" stroke-width="4.2" stroke-dasharray=".1 6.6" stroke-linecap="round"/>
         <rect x="16" y="12" width="88" height="96" rx="2" stroke-width="2.2"/>
         <text x="21" y="24" font-size="${fit(word, 56, 7)}" class="st-s">${esc(word)}</text><text x="99" y="24" font-size="7.6" text-anchor="end" class="st-b">${esc(code)}</text>
-        ${icon(m, 41, 29, 38)}
+        ${ic(m, 41, 29, 38)}
         <text x="60" y="84" font-size="${fs}" text-anchor="middle" class="st-b">${esc(city)}</text>
         <path d="M24 90h72" stroke-width="1.2"/><text x="60" y="101" font-size="8.6" text-anchor="middle" class="st-b">${esc(yr)}</text>`;
     } else if (shape === 'oval') {
       const fs = fit(city, 74, 12.5);
+      fills = `<ellipse cx="60" cy="60" rx="57" ry="43" fill="${P.bg}"/><ellipse cx="60" cy="60" rx="51" ry="37.5" fill="${P.inner}"/>`;
       g = `<ellipse cx="60" cy="60" rx="57" ry="43" stroke-width="3"/><ellipse cx="60" cy="60" rx="51" ry="37.5" stroke-width="1.2"/>
-        ${icon(m, 46, 23, 28)}
+        ${ic(m, 46, 23, 28)}
         <text x="60" y="66" font-size="${fs}" text-anchor="middle" class="st-b">${esc(city)}</text>
         <path d="M30 71h60" stroke-width="1"/>
         <text x="60" y="80" font-size="${fit(code + ' · ' + word, 66, 7.4)}" text-anchor="middle" class="st-s">${esc(code + ' · ' + word)}</text>
@@ -151,30 +169,33 @@
         <text x="60" y="91" font-size="7.8" text-anchor="middle" class="st-b">${esc(yr)}</text>`;
     } else if (shape === 'octagon') {
       const fs = fit(city, 86, 12.5);
+      fills = `<path d="M37 4h46l33 33v46l-33 33H37L4 83V37z" fill="${P.bg}"/><path d="M39.5 10h41L110 39.5v41L80.5 110h-41L10 80.5v-41z" fill="${P.inner}"/>`;
       g = `<path d="M37 4h46l33 33v46l-33 33H37L4 83V37z" stroke-width="3"/><path d="M39.5 10h41L110 39.5v41L80.5 110h-41L10 80.5v-41z" stroke-width="1.2"/>
         <text x="60" y="26" font-size="${fit(word, 60, 7)}" text-anchor="middle" class="st-s">${esc(word)}</text>
-        ${icon(m, 43, 31, 34)}
+        ${ic(m, 43, 31, 34)}
         <text x="60" y="84" font-size="${fs}" text-anchor="middle" class="st-b">${esc(city)}</text>
         <text x="60" y="98" font-size="8.4" text-anchor="middle" class="st-b">${esc(code)} · ${esc(yr)}</text>`;
     } else if (shape === 'ribbon') {
       const fs = fit(city, 88, 11.5);
+      fills = `<circle cx="60" cy="60" r="55" fill="${P.bg}"/><circle cx="60" cy="60" r="48" fill="${P.inner}"/>`;
       g = `<circle cx="60" cy="60" r="55" stroke-width="2.4" stroke-dasharray="3 2.4"/><circle cx="60" cy="60" r="48" stroke-width="2"/>
-        ${icon(m, 44, 16, 32)}
-        <path d="M2 56h14l-4 8 4 8H2l5-8zM118 56h-14l4 8-4 8h14l-5-8z" fill="currentColor" stroke="none" opacity=".75"/>
-        <rect x="12" y="53" width="96" height="22" rx="2" fill="currentColor" stroke="none"/>
+        ${ic(m, 44, 16, 32)}
+        <path d="M2 56h14l-4 8 4 8H2l5-8zM118 56h-14l4 8-4 8h14l-5-8z" fill="${P.acc}" stroke="currentColor" stroke-width="1.2"/>
+        <rect x="12" y="53" width="96" height="22" rx="2" fill="${P.acc}" stroke="currentColor" stroke-width="1.6"/>
         <text x="60" y="${(64 + fs * .36).toFixed(1)}" font-size="${fs}" text-anchor="middle" class="st-b st-rev">${esc(city)}</text>
         <text x="60" y="89" font-size="8.4" text-anchor="middle" class="st-b">${esc(yr)}</text>
         <text x="60" y="100" font-size="6.6" text-anchor="middle" class="st-s">${esc(code)}</text>`;
     } else { // arch
       const fs = fit(city, 82, 12);
+      fills = `<path d="M10 114V50a50 50 0 0 1 100 0v64z" fill="${P.bg}"/><path d="M16 108V51a44 44 0 0 1 88 0v57z" fill="${P.inner}"/>`;
       g = `<path d="M10 114V50a50 50 0 0 1 100 0v64z" stroke-width="3"/><path d="M16 108V51a44 44 0 0 1 88 0v57z" stroke-width="1.2"/>
-        ${icon(m, 42, 16, 36)}
+        ${ic(m, 42, 16, 36)}
         <path d="M22 60h76" stroke-width="1"/>
         <text x="60" y="77" font-size="${fs}" text-anchor="middle" class="st-b">${esc(city)}</text>
         <text x="60" y="90" font-size="${fit(word, 72, 7)}" text-anchor="middle" class="st-s">${esc(word)}</text>
         <text x="60" y="102" font-size="8.4" text-anchor="middle" class="st-b">${esc(code)} · ${esc(yr)}</text>`;
     }
-    return `<svg class="st-svg" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="currentColor" filter="url(#${ink})">${g}</g></svg>`;
+    return `<svg class="st-svg cartoon" viewBox="0 0 120 120" aria-hidden="true" style="color:${P.ink}"><g stroke="none">${fills}</g><g fill="none" stroke="currentColor">${g}</g></svg>`;
   }
 
   // Shared ink texture filters (3 variants so stamps don't look identical)
@@ -192,5 +213,9 @@
 
   // Theme of a place for traveller-type vibes (null when there is no known landmark/country theme)
   const themeOf = (code, city) => CITY[code + ':' + city] || CITY[city] || COUNTRY[code] || null;
-  window.TPStamps = { stampSVG, motifFor, themeOf, icons: Object.keys(I) };
+  // v1.3.0: one big cartoon stamp per country (home page)
+  function countryStampSVG(code, name, places, uid = '') {
+    return stampSVG({ id: 'C' + code, city: name, country_code: code }, { year: places + (places === 1 ? ' PLACE' : ' PLACES'), uid: 'c' + uid + code });
+  }
+  window.TPStamps = { stampSVG, countryStampSVG, motifFor, themeOf, icons: Object.keys(I) };
 })();

@@ -8,6 +8,10 @@ const APP_URL = 'https://my-travel-passport.listedin.org';
 const CONT = { AS: 'Asia', EU: 'Europe', AF: 'Africa', NA: 'North America', SA: 'South America', OC: 'Oceania', AN: 'Antarctica' };
 const CONT_ORDER = ['AS', 'EU', 'AF', 'NA', 'SA', 'OC'];
 const RANGES = ['1970-1980', '1980-1990', '1990-2000', '2000-2010', '2010-2025'];
+// v1.3.0 simple year picker
+const QUICK_YEARS = ['2026', '2025', '2024', '2010-2025', '2000-2010', '1970-2000'];
+const YLABEL = { '1970-2000': 'Before 2000', '2010-2025': '2010–2025', '2000-2010': '2000–2010' };
+const yLab = (y) => YLABEL[y] || y;
 const YEARS = Array.from({ length: 29 }, (_, i) => String(2000 + i));
 const S = { me: null, catalog: null, cByCode: {}, view: 'home', viewEmail: null, owner: null, stamps: [], members: [], page: 0 };
 
@@ -93,6 +97,18 @@ function renderAuth() {
     pin: 'Each PIN works once. Right after, you’ll set your own password and display name.',
     forgot: 'Your request goes to the admin, who will send you a new 8-digit Family PIN.',
   };
+  if (authMode === 'join') {
+    p.innerHTML = `<h1>Request access 🙋</h1><p class="sub">Send your details to the admin. Once approved, you’ll get an 8-digit Family PIN to sign in.</p>
+      <form id="joinForm" autocomplete="on">
+        <div class="field"><label for="jName">Your name</label><input class="input" id="jName" maxlength="40" required autocomplete="name" placeholder="e.g. Aisyah"></div>
+        <div class="field"><label for="jEmail">Email</label><input class="input" id="jEmail" type="email" required autocomplete="email" placeholder="you@gmail.com"></div>
+        <div class="field"><label for="jMsg">Message to the admin (optional)</label><input class="input" id="jMsg" maxlength="200" placeholder="Hi, it’s me from the family trip!"></div>
+        <button class="btn btn-primary btn-block" type="submit">Send request</button>
+        <p class="form-msg" id="authMsg"></p>
+      </form>
+      <p class="hint"><button type="button" class="linkish" data-mode="password">← Back to sign in</button></p>`;
+    return;
+  }
   p.innerHTML = `<h1>Welcome aboard ✈️</h1><p class="sub">Open your passport to continue.</p>
     <div class="seg" role="tablist">
       <button type="button" data-mode="password" class="${authMode === 'password' ? 'on' : ''}">Password</button>
@@ -106,7 +122,7 @@ function renderAuth() {
       <button class="btn btn-primary btn-block" type="submit">${{ password: 'Open passport', pin: 'Continue with PIN', forgot: 'Request a new PIN' }[authMode]}</button>
       <p class="form-msg" id="authMsg"></p>
     </form>
-    <p class="hint">${hints[authMode]}</p>`;
+    <p class="hint">${hints[authMode]}<br><button type="button" class="linkish join-link" data-mode="join">🙋 New here? Request access</button></p>`;
   try { const last = localStorage.getItem('tp_email'); if (last) $('#aEmail').value = last; } catch {}
 }
 $('#authPage').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) { authMode = b.dataset.mode; renderAuth(); } });
@@ -121,6 +137,11 @@ $('#authPage').addEventListener('submit', async (e) => {
       if (pw !== pw2) throw new Error('Passwords don’t match');
       await api('/change-password', { method: 'POST', body: { password: pw, name } });
       S.me.must_change = false; S.me.name = name; toast('Welcome, ' + name + '! 🎉'); startApp(); return;
+    }
+    if (e.target.id === 'joinForm') {
+      await api('/access-request', { method: 'POST', body: { name: $('#jName').value, email: $('#jEmail').value, message: $('#jMsg').value }, quiet: true });
+      e.target.querySelectorAll('input').forEach((i) => (i.disabled = true));
+      msg.className = 'form-msg ok'; msg.textContent = 'Request sent! 🎉 The admin will send you a Family PIN. Then come back and use the Family PIN tab.'; return;
     }
     const email = $('#aEmail').value.trim().toLowerCase();
     try { localStorage.setItem('tp_email', email); } catch {}
@@ -154,7 +175,7 @@ async function startApp() {
     await loadPassport();
   } catch (e) { toast(e.message, true); return; }
   const v = location.hash.slice(1);
-  go(['home', 'passport', 'rewards', 'map', 'admin'].includes(v) && (v !== 'admin' || admin) ? v : 'home');
+  go(['home', 'passport', 'rewards', 'admin'].includes(v) && (v !== 'admin' || admin) ? v : 'home');
 }
 async function loadCatalog() {
   S.catalog = await api('/catalog');
@@ -189,7 +210,7 @@ function go(view) {
   window.scrollTo({ top: 0 });
 }
 function render() {
-  const fn = { home: renderHome, passport: renderPassport, rewards: renderRewards, map: renderMap, admin: renderAdmin }[S.view];
+  const fn = { home: renderHome, passport: renderPassport, rewards: renderRewards, map: renderHome, admin: renderAdmin }[S.view];
   fn && fn();
 }
 function renderViewingBar() {
@@ -248,7 +269,7 @@ function checkNewAchievements() {
 }
 
 /* ---------- Stamp visuals ---------- */
-function yearLabel(ys) { const s = sortYears(ys); return s.length === 1 ? s[0] : `${s[s.length - 1]} · ${s.length}×`; }
+function yearLabel(ys) { const s = sortYears(ys).map((y) => (y === '1970-2000' ? '<2000' : y)); return s.length === 1 ? s[0] : `${s[s.length - 1]} · ${s.length}×`; }
 // v1.2.0: themed SVG stamps (landmark motif per place, 6 frame designs) – see stamps.js
 function stampHTML(s, i = 0) {
   const h = hash(s.id + s.city);
@@ -389,16 +410,54 @@ function drawWorld(card, codes, byCountry, { zoom = true, H = 500 } = {}) {
     .on('pointermove click', (ev, c) => showTip(ev, `${flag(c.code)} ${c.name} · ${byCountry[c.code].length} place${byCountry[c.code].length > 1 ? 's' : ''}`));
   pin.append('circle').attr('r', 7).attr('fill', 'rgba(255,213,107,.25)').append('animate').attr('attributeName', 'r').attr('values', '4;10;4').attr('dur', '2.6s').attr('repeatCount', 'indefinite');
   pin.append('circle').attr('class', 'dot').attr('r', 3.6).attr('fill', '#ffd56b').attr('stroke', '#7a2234').attr('stroke-width', 1.4);
-  if (zoom) svg.call(d3.zoom().scaleExtent([1, 10]).translateExtent([[0, 0], [W, H]]).on('zoom', (ev) => {
-    g.attr('transform', ev.transform);
-    pin.attr('transform', (c) => `translate(${proj([c.lng, c.lat])}) scale(${1 / ev.transform.k})`);
-  }));
+  if (zoom) {
+    const z = d3.zoom().scaleExtent([1, 10]).translateExtent([[0, 0], [W, H]])
+      .filter((ev) => (ev.type === 'wheel' ? ev.ctrlKey || ev.metaKey : ev.type.startsWith('touch') ? ev.touches.length > 1 : !ev.button))
+      .on('zoom', (ev) => {
+        g.attr('transform', ev.transform);
+        pin.attr('transform', (c) => `translate(${proj([c.lng, c.lat])}) scale(${1 / ev.transform.k})`);
+      });
+    svg.call(z).style('touch-action', 'pan-x pan-y');
+    card._zoom = { svg, z };
+  }
 }
 async function homeMap(codes, byCountry) {
   try { await ensureWorld(); } catch (e) { const c = $('#homeMap'); if (c) c.innerHTML = `<p class="empty" style="padding:20px;color:#f3b6b0">${esc(e.message)}</p>`; return; }
   const card = $('#homeMap'); if (S.view !== 'home' || !card) return;
-  drawWorld(card, codes, byCountry, { zoom: false });
+  drawWorld(card, codes, byCountry, { zoom: true });
 }
+
+
+/* ---------- v1.3.0 travel cat (original character: grey kitty, red scarf, bobble hat) ---------- */
+const CAT_RUN = `<div class="cat-run" aria-hidden="true"><div class="cat-sky">✈︎</div><div class="cat-walker"><svg viewBox="0 0 170 110" class="cat-svg">
+  <g class="suitcase"><path d="M44 50 L60 38" stroke="#3a3a4a" stroke-width="3" stroke-linecap="round"/>
+    <rect x="6" y="46" width="44" height="46" rx="8" fill="#ffd166" stroke="#3a2a10" stroke-width="3"/>
+    <path d="M16 48v42M40 48v42" stroke="#f4a261" stroke-width="4"/><rect x="20" y="40" width="16" height="8" rx="3" fill="none" stroke="#3a2a10" stroke-width="3"/>
+    <circle cx="27" cy="62" r="6" fill="#ef476f" stroke="#3a2a10" stroke-width="1.5"/><path d="M27 58l1.2 2.6 2.8.2-2.1 1.8.7 2.7-2.6-1.5-2.6 1.5.7-2.7-2.1-1.8 2.8-.2z" fill="#fff"/>
+    <rect x="18" y="74" width="16" height="9" rx="2" fill="#4cc9f0" stroke="#3a2a10" stroke-width="1.5" transform="rotate(-8 26 78)"/>
+    <g class="wheel" style="transform-origin:14px 96px"><circle cx="14" cy="96" r="5" fill="#3a3a4a"/><path d="M14 92v8M10 96h8" stroke="#ddd" stroke-width="1.2"/></g>
+    <g class="wheel" style="transform-origin:42px 96px"><circle cx="42" cy="96" r="5" fill="#3a3a4a"/><path d="M42 92v8M38 96h8" stroke="#ddd" stroke-width="1.2"/></g></g>
+  <g class="cat-body">
+    <path class="tail" d="M96 64 q-22 -4 -20 -26 q1 -8 8 -6" fill="none" stroke="#8d99a6" stroke-width="7" stroke-linecap="round"/>
+    <g class="leg l1"><rect x="98" y="74" width="9" height="22" rx="4.5" fill="#8d99a6"/><ellipse cx="102.5" cy="96" rx="6" ry="4" fill="#fff"/></g>
+    <g class="leg l2"><rect x="128" y="74" width="9" height="22" rx="4.5" fill="#8d99a6"/><ellipse cx="132.5" cy="96" rx="6" ry="4" fill="#fff"/></g>
+    <ellipse cx="117" cy="68" rx="25" ry="18" fill="#a3aebb"/><ellipse cx="120" cy="74" rx="14" ry="10" fill="#fff"/>
+    <path d="M100 60q6 -4 10 0M104 66q5 -3 9 0" stroke="#8d99a6" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g class="leg l3"><rect x="106" y="76" width="9" height="21" rx="4.5" fill="#a3aebb"/><ellipse cx="110.5" cy="97" rx="6" ry="4" fill="#fff"/></g>
+    <g class="leg l4"><rect x="134" y="76" width="9" height="21" rx="4.5" fill="#a3aebb"/><ellipse cx="138.5" cy="97" rx="6" ry="4" fill="#fff"/></g>
+    <path d="M130 60 q-6 -8 -18 -8" stroke="#3a3a4a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g class="cat-head">
+      <path d="M128 34 l2 -20 l14 13z" fill="#a3aebb"/><path d="M131 30 l1.5 -11 l7 7z" fill="#ffb3c6"/>
+      <path d="M162 34 l-1 -20 l-14 12z" fill="#a3aebb"/><path d="M159 30 l-1 -11 l-7 6z" fill="#ffb3c6"/>
+      <circle cx="145" cy="44" r="20" fill="#a3aebb"/><ellipse cx="146" cy="53" rx="11" ry="8" fill="#fff"/>
+      <path d="M132 22 q13 -16 28 0 z" fill="#4361ee"/><rect x="130" y="20" width="32" height="6" rx="3" fill="#fff"/><circle cx="146" cy="8" r="5" fill="#fff"/>
+      <g class="eyes"><ellipse cx="139" cy="42" rx="3.6" ry="4.6" fill="#24202e"/><ellipse cx="153" cy="42" rx="3.6" ry="4.6" fill="#24202e"/><circle cx="140.2" cy="40.4" r="1.3" fill="#fff"/><circle cx="154.2" cy="40.4" r="1.3" fill="#fff"/></g>
+      <path d="M144 49 h4 l-2 2.4z" fill="#ff8fab"/><path d="M146 51.4 q-2.6 3 -5 1 M146 51.4 q2.6 3 5 1" stroke="#24202e" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+      <path d="M134 50 h-10 M134 53 l-9 2 M158 50 h10 M158 53 l9 2" stroke="#6b7480" stroke-width="1"/>
+      <ellipse cx="135" cy="50" rx="3" ry="1.8" fill="#ffb3c6" opacity=".7"/><ellipse cx="157" cy="50" rx="3" ry="1.8" fill="#ffb3c6" opacity=".7"/></g>
+    <path d="M126 60 q20 8 36 -2 l2 6 q-20 10 -40 2z" fill="#e63946"/><path class="scarf" d="M132 64 q-8 6 -18 4 l2 8 q10 0 18 -6z" fill="#e63946"/>
+    <path d="M130 63 l2 4 M136 64 l1 4 M142 64 v4 M148 63 v4 M154 62 v4" stroke="#fff" stroke-width="1.4" opacity=".7"/>
+  </g></svg></div><div class="cat-ground"></div></div>`;
 
 /* ---------- Home (data page) ---------- */
 function mrz(o, st) {
@@ -446,6 +505,7 @@ function renderHome() {
   const yrs = sm.ys.slice(-10);
   $('#main').innerHTML = `<div class="view">
     <h2 class="h-title">${isMine() ? `Welcome back, ${esc(name)} ✈️` : `Passport of ${esc(name)}`}<small>${tt.arch.e} ${esc(tt.name)}</small></h2>
+    ${CAT_RUN}
     <div class="datapage paper">
       ${GUILLOCHE}
       <div class="dp-head">
@@ -487,22 +547,25 @@ function renderHome() {
       <div class="mrz">${mrz(o, st)}</div>
     </div>
     <div class="section">
+      <h3 class="h-title" style="font-size:1.05rem">🛂 My country stamps<small>${st.countries} ${st.countries === 1 ? 'country' : 'countries'} · tap one to open its page</small></h3>
+      ${codes.length ? `<div class="paper cstamps"><div class="stamp-grid">${codes.map((c, i) => {
+        const h = hash(c), rot = ((h >>> 6) % 17) - 8;
+        return `<button class="stamp cstamp" style="--r:${rot}deg;--d:${(i * 0.07).toFixed(2)}s" data-act="open-country" data-code="${esc(c)}" aria-label="${esc(cname(c))}: ${byCountry[c].length} places">${window.TPStamps.countryStampSVG(c, cname(c), byCountry[c].length)}</button>`;
+      }).join('')}</div></div>`
+        : `<div class="next-card">No stamps yet. <button class="btn btn-gold btn-sm" data-act="add-stamp">+ Add your first stamp</button></div>`}
+      <div class="row" style="margin-top:12px"><button class="btn btn-primary" data-act="add-stamp">＋ Quick Stamp</button></div>
+    </div>
+    <div class="section">
+      <h3 class="h-title" style="font-size:1.05rem">🗺️ My travel map<small>${st.countries} highlighted · pinch with 2 fingers to zoom</small></h3>
+      <div class="map-wrap"><div class="map-card home-map" id="homeMap"><p class="empty" style="color:#9fb0cd;padding:30px;text-align:center">Loading world map… 🌍</p></div>
+        <div class="map-zoom"><button data-act="mz" data-k="1.6" aria-label="Zoom in">＋</button><button data-act="mz" data-k="0.625" aria-label="Zoom out">−</button><button data-act="mz" data-k="0" aria-label="Reset map">⟲</button></div></div>
+    </div>
+    <div class="section">
       <h3 class="h-title" style="font-size:1.05rem">🎭 My Traveller Type</h3>
       ${typeCardHTML(tt)}
       <div class="sum-story paper"><h4>📝 Traveller summary</h4><p>${travellerSummary(esc(name), tt, sm)}</p></div>
     </div>
-    <div class="section">
-      <h3 class="h-title" style="font-size:1.05rem">🗺️ Countries I’ve been<small>${st.countries} highlighted</small></h3>
-      <div class="map-card home-map" id="homeMap"><p class="empty" style="color:#9fb0cd;padding:30px;text-align:center">Loading world map… 🌍</p></div>
-      <div class="country-chips">${codes.map((c) => `<span>${flag(c)} ${esc(cname(c))} · ${byCountry[c].length}</span>`).join('') || '<span>No countries yet — add a stamp to light up the map!</span>'}</div>
-      <div class="row" style="margin-top:10px"><button class="btn btn-ghost btn-sm map-open" data-act="go-map">🔍 Open full map</button></div>
-    </div>
     ${ng ? `<div class="next-card"><b>Next reward:</b> ${ng.ico} ${esc(ng.t)} — ${esc(ng.d)}<div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (st[ng.k] / ng.n) * 100).toFixed(0)}%"></div></div><small style="color:#9fb0cd">${st[ng.k]} / ${ng.n}</small></div>` : ''}
-    <div class="section">
-      <h3 class="h-title" style="font-size:1.05rem">Recent stamps</h3>
-      ${latest.length ? `<div class="paper" style="border-radius:16px;padding:16px"><div class="stamp-grid">${latest.slice(0, 6).map(stampHTML).join('')}</div></div>`
-        : `<div class="next-card">No stamps yet. <button class="btn btn-gold btn-sm" data-act="add-stamp">+ Add your first stamp</button></div>`}
-    </div>
     <div class="section">
       <h3 class="h-title" style="font-size:1.05rem">🃏 Traveller type cards</h3>
       ${deckHTML(tt)}
@@ -611,6 +674,83 @@ async function uploadPhoto(id, file) {
   await api('/photo/' + id, { method: 'PUT', body: { data } });
 }
 
+
+/* ---------- v1.3.0 Quick Stamp: country → tap places → when ---------- */
+const QS = { code: '', sel: new Set(), q: '' };
+function qsCountriesHTML() {
+  const q = QS.q.trim().toLowerCase();
+  const mine = new Set(S.stamps.map((s) => s.country_code));
+  let list = S.catalog.countries.filter((c) => c.active && (!q || c.name.toLowerCase().includes(q) || c.code.toLowerCase() === q));
+  list.sort((a, b) => (mine.has(b.code) - mine.has(a.code)) || a.name.localeCompare(b.name));
+  const more = list.length > 36 && !q; if (more) list = list.slice(0, 36);
+  return list.map((c) => `<button type="button" class="qs-chip ${QS.code === c.code ? 'on' : ''}" data-act="qs-country" data-code="${c.code}">${flag(c.code)} ${esc(c.name)}${mine.has(c.code) ? ' <small>✓</small>' : ''}</button>`).join('')
+    + (more ? '<span class="qs-more">Type to find more countries…</span>' : '') + (list.length ? '' : '<span class="qs-more">No match. Try another spelling.</span>');
+}
+function qsPlacesHTML() {
+  const list = S.catalog.places[QS.code] || [];
+  const mine = new Set(S.stamps.filter((s) => s.country_code === QS.code).map((s) => s.city));
+  if (!list.length) return '<span class="qs-more">No places listed yet for this country.</span>';
+  return list.map((p) => `<button type="button" class="qs-chip place ${QS.sel.has(p.name) ? 'on' : ''}" data-act="qs-place" data-name="${esc(p.name)}">${QS.sel.has(p.name) ? '✓ ' : ''}${esc(p.name)}${mine.has(p.name) ? ' <small>📍</small>' : ''}</button>`).join('');
+}
+function qsRefresh() {
+  const wrap = $('#qsPlacesWrap'); if (!wrap) return;
+  wrap.classList.toggle('hidden', !QS.code);
+  if (QS.code) {
+    $('#qsCName').textContent = `${flag(QS.code)} ${cname(QS.code)}`;
+    $('#qsPlaces').innerHTML = qsPlacesHTML();
+    const n = (S.catalog.places[QS.code] || []).length; $('#qsPlaceSearch').classList.toggle('hidden', n <= 12);
+    qsFilterPlaces();
+  }
+  const n = QS.sel.size, btn = $('#qsGo');
+  btn.disabled = !n; btn.textContent = n ? `Stamp ${n} place${n > 1 ? 's' : ''} 🛂` : 'Tap the places you went';
+}
+function qsFilterPlaces() {
+  const q = ($('#qsPlaceSearch')?.value || '').trim().toLowerCase();
+  $$('#qsPlaces .qs-chip').forEach((b) => b.classList.toggle('hidden', !!q && !b.dataset.name.toLowerCase().includes(q)));
+}
+function openQuickStamp(code = '') {
+  QS.code = code; QS.sel = new Set(); QS.q = '';
+  const admin = S.me.role === 'admin';
+  const chip = (y) => `<button type="button" class="chip ${y === '2026' ? 'on' : ''}" data-act="yr" data-y="${y}">${yLab(y)}</button>`;
+  openModal(`<h3>Quick Stamp 🛂</h3>
+    <p style="color:var(--muted);font-size:.86rem;margin:0 0 10px">${isMine() ? 'Your passport' : 'Passport of ' + esc(ownerName())} · notes & photos can be added later on each stamp</p>
+    <div class="qs-step"><span class="qs-n">1</span>Country</div>
+    <input class="input" id="qsSearch" placeholder="🔍 Type a country…" autocomplete="off">
+    <div class="qs-chips qs-countries" id="qsCountries">${qsCountriesHTML()}</div>
+    <div id="qsPlacesWrap" class="hidden">
+      <div class="qs-step"><span class="qs-n">2</span>Tap all the places you went in <b id="qsCName"></b><button type="button" class="linkish" data-act="qs-all" style="margin-left:auto">Select all</button></div>
+      <input class="input hidden" id="qsPlaceSearch" placeholder="🔍 Find a place" autocomplete="off">
+      <div class="qs-chips qs-places" id="qsPlaces"></div>
+      <div style="margin-top:6px"><button type="button" class="linkish" data-act="req-toggle">${admin ? '➕ Add a new place' : 'Place not listed? Ask the admin to add it'}</button></div>
+      <div id="reqBox" class="row hidden" style="margin-top:8px"><input class="input" id="reqName" maxlength="60" placeholder="Place name" style="flex:1"><button type="button" class="btn btn-ghost btn-sm" data-act="req-send">${admin ? '＋ Add' : 'Send request'}</button></div>
+    </div>
+    <div class="qs-step"><span class="qs-n">3</span>When?</div>
+    <div class="chips qs-years">${QUICK_YEARS.map(chip).join('')}</div>
+    <p class="form-msg" id="fMsg"></p>
+    <button type="button" class="btn btn-primary btn-block qs-go" id="qsGo" data-act="qs-go" disabled>Tap the places you went</button>`);
+  qsRefresh();
+  if (!code) setTimeout(() => $('#qsSearch')?.focus(), 50);
+}
+async function qsSubmit(btn) {
+  const years = $$('#modalCard .chip.on[data-y]').map((b) => b.dataset.y), msg = $('#fMsg');
+  msg.textContent = '';
+  if (!QS.code || !QS.sel.size) { msg.textContent = 'Choose a country and tap at least one place.'; return; }
+  if (!years.length) { msg.textContent = 'Pick when you went.'; return; }
+  btn.disabled = true;
+  try {
+    const code = QS.code, r = await api('/stamps/batch', { method: 'POST', body: { email: S.viewEmail, country_code: code, cities: [...QS.sel], years } });
+    await loadPassport();
+    if (S.view === 'passport') { const n = pages().findIndex((p) => p.code === code); S.page = Math.max(0, n); }
+    render();
+    const parts = [r.added ? `${r.added} new` : '', r.merged ? `${r.merged} updated` : ''].filter(Boolean).join(' · ');
+    openModal(`<div class="qs-done"><div class="qs-done-stamp">${window.TPStamps.countryStampSVG(code, cname(code), S.stamps.filter((s) => s.country_code === code).length, 'done')}</div>
+      <h3>Stamped! 🎉</h3><p style="color:var(--muted);margin:4px 0 14px">${flag(code)} ${esc(cname(code))} · ${parts}</p>
+      <p style="font-weight:700;margin:0 0 8px">Add a photo or note? (optional)</p>
+      <div class="qs-chips">${r.ids.map((x) => `<button type="button" class="qs-chip" data-act="open-stamp" data-id="${x.id}">📷 ${esc(x.city)}</button>`).join('')}</div>
+      <button type="button" class="btn btn-ghost btn-block" data-act="close" style="margin-top:14px">Done</button></div>`);
+  } catch (er) { msg.textContent = er.message; btn.disabled = false; }
+}
+
 /* ---------- Add / edit stamp form ---------- */
 function countryOptions(sel) {
   const act = S.catalog.countries.filter((c) => c.active);
@@ -626,6 +766,7 @@ function cityOptions(code, sel) {
   return '<option value="">Choose a place…</option>' + list.map((p) => `<option value="${esc(p.name)}" ${p.name === sel ? 'selected' : ''}>${esc(p.name)}${mine.has(p.name) ? ' ✓ stamped' : ''}</option>`).join('');
 }
 function openStampForm({ id, code } = {}) {
+  if (!id) return openQuickStamp(code || '');
   const s = id ? S.stamps.find((x) => x.id === +id) : null;
   const ys = new Set(s?.years || []); const admin = S.me.role === 'admin';
   const chip = (y) => `<button type="button" class="chip ${ys.has(y) ? 'on' : ''}" data-act="yr" data-y="${y}">${y}</button>`;
@@ -639,8 +780,7 @@ function openStampForm({ id, code } = {}) {
            <div id="reqBox" class="row hidden" style="margin-top:8px"><input class="input" id="reqName" maxlength="60" placeholder="Place name" style="flex:1"><button type="button" class="btn btn-ghost btn-sm" data-act="req-send">${admin ? 'Add' : 'Send request'}</button></div>
          </div>`}
       <div class="field"><label>When did you go? Pick one or more</label>
-        <div class="chips">${RANGES.map(chip).join('')}</div>
-        <div class="year-grid" style="margin-top:8px">${YEARS.map(chip).join('')}</div></div>
+        <div class="chips">${[...QUICK_YEARS, ...[...ys].filter((y) => !QUICK_YEARS.includes(y))].map((y) => chip(y).replace(`>${y}<`, `>${yLab(y)}<`)).join('')}</div></div>
       <div class="field"><label for="fNote">Short note (optional)</label>
         <textarea class="input" id="fNote" rows="3" maxlength="400" placeholder="A favourite memory, in 50 words or less…">${esc(s?.note || '')}</textarea>
         <div class="counter" id="fCount">${words(s?.note)}/50 words</div></div>
@@ -650,6 +790,8 @@ function openStampForm({ id, code } = {}) {
     </form>`);
 }
 $('#modalCard').addEventListener('input', (e) => {
+  if (e.target.id === 'qsSearch') { QS.q = e.target.value; $('#qsCountries').innerHTML = qsCountriesHTML(); }
+  if (e.target.id === 'qsPlaceSearch') qsFilterPlaces();
   if (e.target.id === 'fNote') { const n = words(e.target.value); const c = $('#fCount'); c.textContent = `${n}/50 words`; c.classList.toggle('bad', n > 50); }
 });
 $('#modalCard').addEventListener('change', async (e) => {
@@ -709,7 +851,7 @@ function openAccount() {
     <div class="row"><button class="btn btn-ghost" data-act="edit-name" data-email="${esc(S.me.email)}">✏️ Change display name</button>
     <button class="btn btn-ghost" data-act="change-pw">🔐 Change password</button>
     <button class="btn btn-danger" data-act="logout">Log out</button></div>
-    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v1.2.0</p>`);
+    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v1.3.0</p>`);
 }
 function openNameForm(email) {
   const u = email === S.me.email ? S.me : S.members.find((m) => m.email === email) || S.owner;
@@ -786,6 +928,12 @@ async function renderAdmin() {
         <input class="input" id="amName" placeholder="Name" maxlength="40" style="flex:1;min-width:110px">
         <select class="input" id="amRole" style="flex:0 0 120px"><option value="member">Member</option><option value="admin">Admin</option></select>
         <button class="btn btn-primary" type="submit">Invite</button></form>
+    </div>
+
+    <div class="card"><h3>🙋 New access requests <span class="count-pill">${(d.joins || []).length}</span></h3>
+      ${(d.joins || []).length ? d.joins.map((r) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid #ece2c9;padding:8px 0">
+        <div><b>${esc(r.name || r.email)}</b><br><small style="color:var(--muted)">${esc(r.email)} · ${fmtDate(r.created_at)}</small>${r.message ? `<br><small>“${esc(r.message)}”</small>` : ''}</div>
+        <div class="row"><button class="btn btn-primary btn-sm" data-act="join-approve" data-id="${r.id}">Approve & send PIN</button><button class="btn btn-ghost btn-sm" data-act="join-reject" data-id="${r.id}">Reject</button></div></div>`).join('') : '<p class="empty">No one is waiting.</p>'}
     </div>
 
     <div class="card"><h3>🔁 Password reset requests <span class="count-pill">${d.resets.length}</span></h3>
@@ -880,7 +1028,12 @@ document.addEventListener('click', async (e) => {
   const a = el.dataset.act, id = el.dataset.id, email = el.dataset.email;
   switch (a) {
     case 'close': closeModal(); break;
-    case 'go-map': go('map'); break;
+    case 'open-country': { const n = pages().findIndex((p) => p.code === el.dataset.code); S.page = Math.max(0, n); go('passport'); break; }
+    case 'mz': { const z = $('#homeMap')?._zoom; if (!z) break; const k = +el.dataset.k; if (k) z.svg.transition().duration(300).call(z.z.scaleBy, k); else z.svg.transition().duration(300).call(z.z.transform, window.d3.zoomIdentity); break; }
+    case 'qs-country': QS.code = el.dataset.code; QS.sel = new Set(); $('#qsCountries').innerHTML = qsCountriesHTML(); qsRefresh(); $('#qsPlacesWrap')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); break;
+    case 'qs-place': { const n = el.dataset.name; QS.sel.has(n) ? QS.sel.delete(n) : QS.sel.add(n); el.classList.toggle('on', QS.sel.has(n)); el.innerHTML = (QS.sel.has(n) ? '✓ ' : '') + esc(n) + (el.innerHTML.includes('📍') ? ' <small>📍</small>' : ''); qsRefresh(); break; }
+    case 'qs-all': { const all = (S.catalog.places[QS.code] || []).map((p) => p.name); const every = all.every((n) => QS.sel.has(n)); QS.sel = new Set(every ? [] : all); qsRefresh(); el.textContent = every ? 'Select all' : 'Clear all'; break; }
+    case 'qs-go': await qsSubmit(el); break;
     case 'view-self': setViewEmail(S.me.email); break;
     case 'open-stamp': openStamp(id); break;
     case 'add-stamp': openStampForm({ code: el.dataset.code }); break;
@@ -907,12 +1060,12 @@ document.addEventListener('click', async (e) => {
       break;
     case 'req-toggle': $('#reqBox').classList.toggle('hidden'); $('#reqName')?.focus(); break;
     case 'req-send': {
-      const code = $('#fCountry').value, name = $('#reqName').value.trim();
+      const code = QS.code || $('#fCountry')?.value, name = $('#reqName').value.trim();
       if (!code || !name) return toast('Choose the country and type the place name', true);
       await busy(el, async () => {
         if (S.me.role === 'admin') {
           await api('/admin/catalog/place', { method: 'POST', body: { country_code: code, name } });
-          await loadCatalog(); $('#fCity').disabled = false; $('#fCity').innerHTML = cityOptions(code, name); $('#reqBox').classList.add('hidden'); toast('Place added to the list');
+          await loadCatalog(); QS.sel.add(name); qsRefresh(); $('#reqBox').classList.add('hidden'); $('#reqName').value = ''; toast('Place added & selected ✓');
         } else {
           await api('/place-request', { method: 'POST', body: { country_code: code, name } });
           $('#reqBox').classList.add('hidden'); $('#reqName').value = ''; toast('Request sent to the admin 📨');
@@ -942,6 +1095,12 @@ document.addEventListener('click', async (e) => {
       await busy(el, async () => showPins(await api(`/admin/reset/${id}/approve`, { method: 'POST' }), r.email)); renderAdminQuiet();
       break;
     }
+    case 'join-approve': {
+      const r = S.admin.joins.find((x) => x.id === +id);
+      await busy(el, async () => { const out = await api(`/admin/access/${id}/approve`, { method: 'POST' }); S.members = (await api('/members')).members; await renderAdmin(); showPins(out, r.email); });
+      break;
+    }
+    case 'join-reject': if (!confirmBox('Reject this access request?')) return; await busy(el, async () => { await api(`/admin/access/${id}/reject`, { method: 'POST' }); renderAdmin(); }); break;
     case 'reset-reject': await busy(el, async () => { await api(`/admin/reset/${id}/reject`, { method: 'POST' }); renderAdmin(); }); break;
     case 'preq-approve': case 'preq-reject':
       await busy(el, async () => { await api(`/admin/place-requests/${id}/${a === 'preq-approve' ? 'approve' : 'reject'}`, { method: 'POST' }); await loadCatalog(); toast(a === 'preq-approve' ? 'Place added to the list' : 'Request rejected'); renderAdmin(); });

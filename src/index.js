@@ -1,12 +1,12 @@
 // my-Travel-passport — Cloudflare Worker API
 // Developed by MohdRiduan · v1.2.0
 import CATALOG from './catalog-data.js';
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const ITER = 30000;                       // PBKDF2 iterations (fits Workers CPU budget)
 const SESSION_MS = 30 * 864e5;            // 30 days
 const PIN_MS = 14 * 864e5;                // PINs valid 14 days
 const MAX_FAILS = 5, LOCK_MS = 15 * 60e3; // lockout after 5 bad attempts for 15 min
-const RANGES = ['1970-1980', '1980-1990', '1990-2000', '2000-2010', '2010-2025'];
+const RANGES = ['1970-1980', '1980-1990', '1990-2000', '1970-2000', '2000-2010', '2010-2025'];
 const YEARS = Array.from({ length: 29 }, (_, i) => String(2000 + i)); // 2000–2028
 const ALLOWED_YEARS = new Set([...RANGES, ...YEARS]);
 const CONTINENTS = ['AF', 'AN', 'AS', 'EU', 'NA', 'OC', 'SA'];
@@ -182,6 +182,22 @@ async function api(req, env, url) {
     return json({ ok: true }); // same answer either way (no account enumeration)
   }
 
+  // v1.3.0: a new person asks to join (admin approves in the Admin tab)
+  if (p === '/api/access-request' && m === 'POST') {
+    const b = await body(req); const email = cleanEmail(b.email);
+    const name = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    const msg = String(b.message || '').trim().slice(0, 200);
+    if (!validEmail(email)) return err('Enter a valid email');
+    if (!name) return err('Please enter your name');
+    const exists = await DB.prepare('SELECT email FROM users WHERE email=? AND active=1').bind(email).first();
+    if (!exists) {
+      const dup = await DB.prepare("SELECT id FROM access_requests WHERE email=? AND status='pending'").bind(email).first();
+      const open = await DB.prepare("SELECT COUNT(*) AS n FROM access_requests WHERE status='pending'").first();
+      if (!dup && (open?.n || 0) < 100) await DB.prepare('INSERT INTO access_requests(email,name,message,created_at) VALUES(?,?,?,?)').bind(email, name, msg, now()).run();
+    }
+    return json({ ok: true }); // same answer either way
+  }
+
   // ---------- everything below needs a session ----------
   const user = await currentUser(req, env);
   if (!user) return err('Please log in', 401);
@@ -246,6 +262,42 @@ async function api(req, env, url) {
   }
 
   // ---------- stamps ----------
+  // v1.3.0 Quick Stamp: many places in one country at once (same visit years)
+  if (p === '/api/stamps/batch' && m === 'POST') {
+    const b = await body(req);
+    const email = cleanEmail(b.email) || user.email;
+    if (!canAccess(user, email)) return err('Not allowed', 403);
+    const code = String(b.country_code || '').toUpperCase();
+    const country = await DB.prepare('SELECT * FROM countries WHERE code=? AND active=1').bind(code).first();
+    if (!country) return err('Choose a country from the list');
+    const cities = [...new Set((Array.isArray(b.cities) ? b.cities : []).map((c) => String(c || '').trim().replace(/\s+/g, ' ').slice(0, 60)).filter(Boolean))];
+    if (!cities.length) return err('Tap at least one place');
+    if (cities.length > 60) return err('Up to 60 places at a time');
+    const years = cleanYears(b.years); const note = cities.length === 1 ? cleanNote(b.note) : '';
+    const cat = new Set((await DB.prepare('SELECT name FROM catalog_places WHERE country_code=?').bind(code).all()).results.map((r) => r.name));
+    const missing = cities.filter((c) => !cat.has(c));
+    if (missing.length && !isAdmin) return err('Not in the list: ' + missing.join(', ') + ' — ask the admin to add it');
+    const existing = (await DB.prepare('SELECT id,city_key,years,note FROM stamps WHERE email=? AND country_code=?').bind(email, code).all()).results;
+    const byKey = new Map(existing.map((r) => [r.city_key, r]));
+    const stmts = missing.map((c) => DB.prepare('INSERT OR IGNORE INTO catalog_places(country_code,name) VALUES(?,?)').bind(code, c));
+    let added = 0, merged = 0;
+    for (const city of cities) {
+      const key = cityKey(city), ex = byKey.get(key);
+      if (ex && ex.id) {
+        merged++;
+        const ys = [...new Set([...JSON.parse(ex.years || '[]'), ...years])];
+        stmts.push(DB.prepare('UPDATE stamps SET years=?, note=?, updated_at=? WHERE id=?').bind(JSON.stringify(ys), note || ex.note, now(), ex.id));
+      } else if (!ex) {
+        added++; byKey.set(key, {});
+        stmts.push(DB.prepare('INSERT INTO stamps(email,country_code,city,city_key,years,note,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)')
+          .bind(email, code, city, key, JSON.stringify(years), note, now(), now()));
+      }
+    }
+    if (stmts.length) await DB.batch(stmts);
+    const rows = (await DB.prepare('SELECT id,city FROM stamps WHERE email=? AND country_code=?').bind(email, code).all()).results;
+    const want = new Set(cities.map(cityKey));
+    return json({ added, merged, ids: rows.filter((r) => want.has(cityKey(r.city))).map((r) => ({ id: r.id, city: r.city })) });
+  }
   if (p === '/api/stamps' && m === 'POST') {
     const b = await body(req);
     const email = cleanEmail(b.email) || user.email;
@@ -335,7 +387,8 @@ async function api(req, env, url) {
       const resets = (await DB.prepare("SELECT r.id,r.email,r.created_at,u.name FROM reset_requests r LEFT JOIN users u ON u.email=r.email WHERE r.status='pending' ORDER BY r.created_at DESC").all()).results;
       const pins = (await DB.prepare('SELECT id,hint,email,batch,created_at,expires_at,used_at,used_by,revoked FROM pins WHERE (used_at IS NULL AND revoked=0 AND expires_at>?) OR created_at>? ORDER BY created_at DESC LIMIT 60').bind(now(), now() - 7 * 864e5).all()).results;
       const placeReqs = (await DB.prepare("SELECT r.id,r.email,r.country_code,r.name,r.created_at,c.name AS country_name FROM place_requests r LEFT JOIN countries c ON c.code=r.country_code WHERE r.status='pending' ORDER BY r.created_at DESC").all()).results;
-      return json({ users, resets, pins, placeReqs, now: now() });
+      const joins = (await DB.prepare("SELECT id,email,name,message,created_at FROM access_requests WHERE status='pending' ORDER BY created_at DESC").all()).results;
+      return json({ users, resets, pins, placeReqs, joins, now: now() });
     }
     if (p === '/api/admin/pins' && m === 'POST') {
       const b = await body(req); const count = Math.min(Math.max(parseInt(b.count) || 8, 1), 8);
@@ -345,6 +398,19 @@ async function api(req, env, url) {
     }
     if ((mm = p.match(/^\/api\/admin\/pins\/(\d+)\/revoke$/)) && m === 'POST') {
       await DB.prepare('UPDATE pins SET revoked=1 WHERE id=?').bind(+mm[1]).run(); return json({ ok: true });
+    }
+    if ((mm = p.match(/^\/api\/admin\/access\/(\d+)\/(approve|reject)$/)) && m === 'POST') {
+      const r = await DB.prepare("SELECT * FROM access_requests WHERE id=? AND status='pending'").bind(+mm[1]).first();
+      if (!r) return err('Request not found', 404);
+      if (mm[2] === 'reject') {
+        await DB.prepare("UPDATE access_requests SET status='rejected', handled_by=?, handled_at=? WHERE id=?").bind(user.email, now(), r.id).run();
+        return json({ ok: true });
+      }
+      await DB.prepare(`INSERT INTO users(email,name,role,must_change,active,created_at) VALUES(?,?,'member',1,1,?)
+        ON CONFLICT(email) DO UPDATE SET active=1`).bind(r.email, r.name, now()).run();
+      const out = await makePins(env, user.email, 1, r.email);
+      await DB.prepare("UPDATE access_requests SET status='approved', handled_by=?, handled_at=? WHERE id=?").bind(user.email, now(), r.id).run();
+      return json(out);
     }
     if ((mm = p.match(/^\/api\/admin\/reset\/(\d+)\/(approve|reject)$/)) && m === 'POST') {
       const r = await DB.prepare("SELECT * FROM reset_requests WHERE id=? AND status='pending'").bind(+mm[1]).first();

@@ -1,7 +1,7 @@
 // my-Travel-passport — Cloudflare Worker API
 // Developed by MohdRiduan · v1.2.0
 import CATALOG from './catalog-data.js';
-const VERSION = '1.3.0';
+const VERSION = '2.0.0';
 const ITER = 30000;                       // PBKDF2 iterations (fits Workers CPU budget)
 const SESSION_MS = 30 * 864e5;            // 30 days
 const PIN_MS = 14 * 864e5;                // PINs valid 14 days
@@ -258,10 +258,26 @@ async function api(req, env, url) {
         (SELECT p.updated_at FROM photos p WHERE p.stamp_id=s.id) AS photo_v
       FROM stamps s LEFT JOIN countries c ON c.code=s.country_code WHERE s.email=? ORDER BY c.name, s.city`).bind(email).all();
     const stamps = r.results.map((s) => ({ ...s, years: JSON.parse(s.years || '[]') }));
-    return json({ owner, stamps });
+    const hk = (await DB.prepare('SELECT hike_id,years,updated_at FROM hikes_done WHERE email=?').bind(email).all()).results.map((h) => ({ ...h, years: JSON.parse(h.years || '[]') }));
+    return json({ owner, stamps, hikes: hk });
   }
 
   // ---------- stamps ----------
+  // v2.0.0 hikes: mark a well-known hike as done (catalog lives in public/hikes.js)
+  if (p === '/api/hikes' && (m === 'POST' || m === 'DELETE')) {
+    const b = m === 'POST' ? await body(req) : {};
+    const email = cleanEmail(b.email || url.searchParams.get('email')) || user.email;
+    if (!canAccess(user, email)) return err('Not allowed', 403);
+    const id = String(b.hike_id || url.searchParams.get('id') || '');
+    if (!/^[a-z0-9-]{2,40}$/.test(id)) return err('Unknown hike');
+    if (m === 'DELETE') { await DB.prepare('DELETE FROM hikes_done WHERE email=? AND hike_id=?').bind(email, id).run(); return json({ ok: true }); }
+    const years = cleanYears(b.years);
+    const ex = await DB.prepare('SELECT years FROM hikes_done WHERE email=? AND hike_id=?').bind(email, id).first();
+    const ys = ex ? [...new Set([...JSON.parse(ex.years || '[]'), ...years])] : years;
+    await DB.prepare(`INSERT INTO hikes_done(email,hike_id,years,created_at,updated_at) VALUES(?,?,?,?,?)
+      ON CONFLICT(email,hike_id) DO UPDATE SET years=excluded.years, updated_at=excluded.updated_at`).bind(email, id, JSON.stringify(ys), now(), now()).run();
+    return json({ ok: true, years: ys });
+  }
   // v1.3.0 Quick Stamp: many places in one country at once (same visit years)
   if (p === '/api/stamps/batch' && m === 'POST') {
     const b = await body(req);

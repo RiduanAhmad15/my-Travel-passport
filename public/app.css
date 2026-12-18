@@ -410,3 +410,36 @@ main{max-width:1000px;margin:0 auto;padding:18px 16px 110px;position:relative;z-
 .map-zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:3}
 .map-zoom button{width:36px;height:36px;border-radius:10px;border:1px solid rgba(217,182,111,.5);background:rgba(11,20,38,.85);color:#f6e2b0;font-size:1.1rem;font-weight:700}
 @media (prefers-reduced-motion:reduce){.cat-walker{left:30%;animation:none}.cat-sky{display:none}}
+
+/* ───────── v2.0.0 ───────── */
+.ctile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;justify-items:center;align-items:start}
+.ctile-grid.small{gap:8px 6px;margin-top:10px}
+.ctile{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;cursor:pointer}
+.ctile .stamp{transform:rotate(var(--r,0deg));animation:stampIn .45s cubic-bezier(.2,1.6,.4,1) both;animation-delay:var(--d,0s);width:100%;max-width:132px;display:block}
+.ctile:hover .stamp{transform:rotate(var(--r,0deg)) scale(1.06)}
+.ctile-grid.small .stamp{max-width:96px}
+.ccap{font-size:.72rem;font-weight:700;color:var(--muted);letter-spacing:.02em;text-align:center;line-height:1.2;max-width:110px}
+.owner-v2{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:4px}
+.belongs{font-family:'Dancing Script',cursive;font-size:1.35rem;color:#5b4a3a;line-height:1}
+.sig-name{font-family:'Dancing Script',cursive;font-weight:700;font-size:2.6rem;color:#1d3557;line-height:1.1;margin-top:2px;transform:rotate(-2deg)}
+.sig-line{width:100%;max-width:340px;display:flex;justify-content:space-between;border-top:1.5px solid #c9b48a;margin-top:2px;padding-top:4px;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;color:var(--muted)}
+
+.hike-hero{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.hike-hero div{border-radius:14px;padding:12px 8px;text-align:center;background:linear-gradient(160deg,#2a9d8f,#1d5f73);color:#fff;box-shadow:0 8px 18px rgba(0,0,0,.25)}
+.hike-hero b{display:block;font-family:'Baloo 2',sans-serif;font-size:1.35rem;line-height:1.1}
+.hike-hero span{font-size:.7rem;opacity:.85;text-transform:uppercase;letter-spacing:.06em}
+.hike-search{margin-bottom:8px}
+.hike-country{margin:18px 0 8px;font-weight:800;color:#f6e2b0;font-size:1rem}
+.hike-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.hike-card{display:grid;grid-template-columns:82px 1fr;gap:12px;align-items:start;background:var(--paper);color:var(--ink);border-radius:16px;padding:12px;box-shadow:0 8px 20px rgba(0,0,0,.25);border:2px solid transparent}
+.hike-card.done{border-color:#1b7f4b;background:linear-gradient(160deg,#f2fff6,var(--paper))}
+.hike-badge{width:82px;filter:drop-shadow(2px 3px 0 rgba(30,22,50,.25))}
+.hike-svg{display:block;width:100%;height:auto}
+.hike-info b{font-family:'Baloo 2',sans-serif;font-size:1.05rem;line-height:1.15;display:block}
+.hike-info small{color:var(--muted);display:block;margin:1px 0 4px}
+.hike-info p{margin:6px 0 8px;font-size:.84rem;line-height:1.4}
+.lvl{display:inline-block;font-size:.7rem;font-weight:800;border-radius:99px;padding:2px 9px;background:#eef3f8}
+.lvl-easy{background:#e3f6ee;color:#1b7f4b}.lvl-moderate{background:#fff0de;color:#a85d0c}.lvl-hard{background:#ffe6e0;color:#b3261e}.lvl-expert{background:#efe7ff;color:#5a3d99}
+.hk-done{font-weight:800;color:#1b7f4b;font-size:.84rem}
+.hike-hero-badge{width:120px;margin:0 auto 6px}
+@media (max-width:820px){.ctile-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.sig-name{font-size:2.2rem}.tabs button{padding:6px 4px}}

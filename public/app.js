@@ -13,7 +13,7 @@ const QUICK_YEARS = ['2026', '2025', '2024', '2010-2025', '2000-2010', '1970-200
 const YLABEL = { '1970-2000': 'Before 2000', '2010-2025': '2010–2025', '2000-2010': '2000–2010' };
 const yLab = (y) => YLABEL[y] || y;
 const YEARS = Array.from({ length: 29 }, (_, i) => String(2000 + i));
-const S = { me: null, catalog: null, cByCode: {}, view: 'home', viewEmail: null, owner: null, stamps: [], members: [], page: 0 };
+const S = { hikes: [], me: null, catalog: null, cByCode: {}, view: 'home', viewEmail: null, owner: null, stamps: [], members: [], page: 0 };
 
 const flag = (c) => (c && /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map((x) => 127397 + x.charCodeAt(0))) : '🏳️');
 const hash = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -175,7 +175,7 @@ async function startApp() {
     await loadPassport();
   } catch (e) { toast(e.message, true); return; }
   const v = location.hash.slice(1);
-  go(['home', 'passport', 'rewards', 'admin'].includes(v) && (v !== 'admin' || admin) ? v : 'home');
+  go(['home', 'passport', 'rewards', 'hikes', 'admin'].includes(v) && (v !== 'admin' || admin) ? v : 'home');
 }
 async function loadCatalog() {
   S.catalog = await api('/catalog');
@@ -183,7 +183,7 @@ async function loadCatalog() {
 }
 async function loadPassport() {
   const d = await api('/passport?email=' + enc(S.viewEmail));
-  S.owner = d.owner; S.stamps = d.stamps;
+  S.owner = d.owner; S.stamps = d.stamps; S.hikes = d.hikes || [];
   if (S.viewEmail === S.me.email) checkNewAchievements();
 }
 
@@ -210,7 +210,7 @@ function go(view) {
   window.scrollTo({ top: 0 });
 }
 function render() {
-  const fn = { home: renderHome, passport: renderPassport, rewards: renderRewards, map: renderHome, admin: renderAdmin }[S.view];
+  const fn = { home: renderHome, passport: renderPassport, rewards: renderRewards, hikes: renderHikes, map: renderHome, admin: renderAdmin }[S.view];
   fn && fn();
 }
 function renderViewingBar() {
@@ -229,6 +229,8 @@ const isMine = () => S.viewEmail === S.me.email;
 const ownerName = () => displayName(S.owner);
 
 /* ---------- Stats & achievements ---------- */
+let _HI = null;
+const hikeIndex = () => (_HI ||= Object.fromEntries((window.TPHikes || []).map((h) => [h.id, h])));
 function stats(stamps = S.stamps) {
   const cs = new Set(), ct = new Set(), c26 = new Set(); let p26 = 0, photos = 0;
   for (const s of stamps) {
@@ -236,22 +238,60 @@ function stats(stamps = S.stamps) {
     if (s.years.includes('2026')) { c26.add(s.country_code); p26++; }
     if (s.photo_v) photos++;
   }
-  return { countries: cs.size, places: stamps.length, continents: ct, cont: ct.size, c26: c26.size, p26, photos };
+  // v2.0.0: everything counts UNIQUE places / countries / hikes (repeat visits never add up)
+  const H = hikeIndex(); const hk = S.hikes.filter((h) => H[h.hike_id]);
+  const peak = hk.reduce((m, h) => Math.max(m, H[h.hike_id].m), 0);
+  const notes = stamps.filter((s) => s.note).length;
+  return { countries: cs.size, places: stamps.length, continents: ct, cont: ct.size, c26: c26.size, p26, photos, notes, hikes: hk.length, peak };
 }
+// v2.0.0: a much more generous ladder: something to unlock at almost every step
 const ACH = [
   { id: 'p1', ico: '🛂', t: 'First Stamp', d: 'Stamp your very first place', k: 'places', n: 1 },
-  { id: 'p20', ico: '🏙️', t: 'City Hopper', d: 'Visit 20 places', k: 'places', n: 20 },
-  { id: 'cont3', ico: '🗺️', t: 'Tri-Continental', d: 'Cover 3 continents', k: 'cont', n: 3 },
+  { id: 'c1', ico: '🧳', t: 'Wheels Up', d: 'Visit your first country', k: 'countries', n: 1 },
+  { id: 'p3', ico: '📍', t: 'Pin Dropper', d: 'Visit 3 places', k: 'places', n: 3 },
+  { id: 'c2', ico: '✈️', t: 'Border Hopper', d: 'Visit 2 countries', k: 'countries', n: 2 },
+  { id: 'ph1', ico: '📸', t: 'Snap Happy', d: 'Add your first photo', k: 'photos', n: 1 },
+  { id: 'h1', ico: '🥾', t: 'Trail Starter', d: 'Complete your first hike', k: 'hikes', n: 1 },
+  { id: 'p5', ico: '🗺️', t: 'Explorer', d: 'Visit 5 places', k: 'places', n: 5 },
+  { id: 'c3', ico: '🌏', t: 'Triple Passport', d: 'Visit 3 countries', k: 'countries', n: 3 },
+  { id: 'cont2', ico: '🌐', t: 'Two Continents', d: 'Cover 2 continents', k: 'cont', n: 2 },
+  { id: 'y1', ico: '❄️', t: '2026 Traveller', d: 'Stamp a place in 2026', k: 'p26', n: 1 },
+  { id: 'nt1', ico: '📝', t: 'Storyteller', d: 'Write a note on a stamp', k: 'notes', n: 1 },
+  { id: 'p10', ico: '🏙️', t: 'City Hopper', d: 'Visit 10 places', k: 'places', n: 10 },
+  { id: 'c5', ico: '🎒', t: 'Backpacker', d: 'Visit 5 countries', k: 'countries', n: 5 },
+  { id: 'pk500', ico: '⛰️', t: 'Hill Climber', d: 'Hike a summit of 500 m or more', k: 'peak', n: 500 },
+  { id: 'h3', ico: '🥾', t: 'Trail Buddy', d: 'Complete 3 hikes', k: 'hikes', n: 3 },
+  { id: 'cont3', ico: '🧭', t: 'Tri-Continental', d: 'Cover 3 continents', k: 'cont', n: 3 },
+  { id: 'y3', ico: '☃️', t: '2026 Explorer', d: 'Stamp 3 places in 2026', k: 'p26', n: 3 },
+  { id: 'ph5', ico: '🖼️', t: 'Album Maker', d: 'Add 5 photos', k: 'photos', n: 5 },
+  { id: 'p15', ico: '🚌', t: 'Road Tripper', d: 'Visit 15 places', k: 'places', n: 15 },
+  { id: 'c7', ico: '🛫', t: 'Frequent Flyer', d: 'Visit 7 countries', k: 'countries', n: 7 },
+  { id: 'p20', ico: '🚆', t: 'Rail Rider', d: 'Visit 20 places', k: 'places', n: 20 },
+  { id: 'pk1000', ico: '🏔️', t: 'Mountain Goat', d: 'Hike a summit of 1,000 m or more', k: 'peak', n: 1000 },
+  { id: 'h5', ico: '🌲', t: 'Trail Blazer', d: 'Complete 5 hikes', k: 'hikes', n: 5 },
   { id: 'c10', ico: '🌍', t: 'Globe Trotter', d: 'Visit 10 countries', k: 'countries', n: 10 },
-  { id: 'y26', ico: '❄️', t: '2026 Explorer', d: 'Stamp 5 places in 2026', k: 'p26', n: 5 },
-  { id: 'p40', ico: '🎒', t: 'Wanderer', d: 'Visit 40 places', k: 'places', n: 40 },
-  { id: 'p60', ico: '🚆', t: 'Rail Rider', d: 'Visit 60 places', k: 'places', n: 60 },
-  { id: 'c25', ico: '✈️', t: 'Jet Setter', d: 'Visit 25 countries', k: 'countries', n: 25 },
+  { id: 'y5', ico: '🎄', t: '2026 Superstar', d: 'Stamp 5 places in 2026', k: 'p26', n: 5 },
+  { id: 'cont4', ico: '🌐', t: 'Four Corners', d: 'Cover 4 continents', k: 'cont', n: 4 },
+  { id: 'p30', ico: '🧳', t: 'Suitcase Pro', d: 'Visit 30 places', k: 'places', n: 30 },
+  { id: 'ph10', ico: '📷', t: 'Photographer', d: 'Add 10 photos', k: 'photos', n: 10 },
+  { id: 'p40', ico: '🗽', t: 'Wanderer', d: 'Visit 40 places', k: 'places', n: 40 },
+  { id: 'c15', ico: '🛳️', t: 'Voyager', d: 'Visit 15 countries', k: 'countries', n: 15 },
+  { id: 'pk2000', ico: '🌄', t: 'Cloud Walker', d: 'Hike a summit of 2,000 m or more', k: 'peak', n: 2000 },
+  { id: 'h10', ico: '🏕️', t: 'Peak Bagger', d: 'Complete 10 hikes', k: 'hikes', n: 10 },
+  { id: 'p50', ico: '🎖️', t: 'Half Century', d: 'Visit 50 places', k: 'places', n: 50 },
+  { id: 'c20', ico: '🌐', t: 'Atlas Ace', d: 'Visit 20 countries', k: 'countries', n: 20 },
+  { id: 'cont5', ico: '🪐', t: 'Five Continents', d: 'Cover 5 continents', k: 'cont', n: 5 },
+  { id: 'p60', ico: '🚀', t: 'Jet Stream', d: 'Visit 60 places', k: 'places', n: 60 },
+  { id: 'c25', ico: '🛩️', t: 'Jet Setter', d: 'Visit 25 countries', k: 'countries', n: 25 },
+  { id: 'pk3000', ico: '🗻', t: 'Sky High', d: 'Hike a summit of 3,000 m or more', k: 'peak', n: 3000 },
   { id: 'p80', ico: '🧭', t: 'Pathfinder', d: 'Visit 80 places', k: 'places', n: 80 },
+  { id: 'h20', ico: '⛺', t: 'Summit Seeker', d: 'Complete 20 hikes', k: 'hikes', n: 20 },
   { id: 'p100', ico: '💯', t: 'Century Club', d: 'Visit 100 places', k: 'places', n: 100 },
   { id: 'cont6', ico: '🌏', t: 'Six Continents', d: 'Cover all 6 inhabited continents', k: 'cont', n: 6 },
+  { id: 'c35', ico: '🏅', t: 'Passport Pro', d: 'Visit 35 countries', k: 'countries', n: 35 },
+  { id: 'pk4000', ico: '🦅', t: 'Eagle’s Nest', d: 'Hike a summit of 4,000 m or more', k: 'peak', n: 4000 },
+  { id: 'p150', ico: '⛵', t: 'Navigator', d: 'Visit 150 places', k: 'places', n: 150 },
   { id: 'c50', ico: '🌐', t: 'World Explorer', d: 'Visit 50 countries', k: 'countries', n: 50 },
-  { id: 'p150', ico: '⛵', t: 'Voyager', d: 'Visit 150 places', k: 'places', n: 150 },
   { id: 'p200', ico: '🏔️', t: 'Trailblazer', d: 'Visit 200 places', k: 'places', n: 200 },
   { id: 'p300', ico: '👑', t: 'Travel Legend', d: 'Visit 300 places', k: 'places', n: 300 },
 ];
@@ -290,7 +330,7 @@ const ARCH = [
   { id: 'globe', e: '🌍', n: 'Globe Trotter', c: '#4cc9f0', def: 'A continent-hopper. Time zones are just suggestions and jet lag is a lifestyle.', power: 'Sleeps anywhere: planes, trains, airport benches', quirk: 'Calls four different places "back home"', say: 'Which continent is next?' },
   { id: 'flag', e: '🚩', n: 'Flag Collector', c: '#ef476f', def: 'A new country always beats the same one twice. Forever chasing the next border crossing.', power: 'Knows every visa rule by heart', quirk: 'Counts a 2-hour transit as a visit (secretly)', say: 'One more flag for the wall!' },
   { id: 'deep', e: '🔍', n: 'Deep Diver', c: '#06d6a0', def: 'Why rush 10 countries when one has 10 hidden gems? Knows the back lanes and the best local stalls.', power: 'Finds the secret cafe locals love', quirk: 'Has a favourite bench in a foreign town', say: 'Wait, there is a shortcut here…' },
-  { id: 'comeback', e: '🔁', n: 'Comeback Kid', c: '#9b5de5', def: 'Found the favourite spots and keeps going back. Loyalty level: legendary.', power: 'The hotel staff greet them by name', quirk: 'Orders "the usual" in another country', say: 'Same place, new memories!' },
+  { id: 'hiker', e: '🥾', n: 'Peak Bagger', c: '#2a9d8f', def: 'Hills, trails and summit selfies. Every trip needs at least one climb with a view.', power: 'Legs of steel, lungs of a mountain goat', quirk: 'Packs three snacks per kilometre', say: 'Just one more hill!' },
   { id: 'yes', e: '🚀', n: 'Year-of-Yes Adventurer', c: '#f15bb5', def: '2026 is THE year. Bags barely get unpacked before the next trip.', power: 'Packs a suitcase in 7 minutes flat', quirk: 'The calendar is mostly boarding times', say: 'Say yes to every trip!' },
   { id: 'regional', e: '🏡', n: 'Neighbourhood Navigator', c: '#80ed99', def: 'Master of the home region. Knows every border town, shortcut and snack nearby.', power: 'Plans a weekend trip in 10 minutes', quirk: 'Has strong opinions about the best laksa', say: 'Why fly far? It is all right here!' },
   { id: 'weekend', e: '🎒', n: 'Weekend Wanderer', c: '#ff9f1c', def: 'Short trips, big memories. Every school holiday and long weekend becomes a mini quest.', power: 'Turns a 3-day weekend into an epic', quirk: 'Always "just one more photo"', say: 'Long weekend? Let’s go!' },
@@ -314,7 +354,7 @@ function travellerType(stamps = S.stamps) {
     globe: st.cont / 4,
     flag: (st.countries / 8) * (ratio < 2 ? 1 : 0.6),
     deep: (ratio / 3) * (st.places >= 6 ? 1 : 0.5),
-    comeback: repeat / 0.3,
+    hiker: st.hikes / 3,
     yes: st.p26 / 5,
     regional: st.cont === 1 ? st.places / 3 : 0,
     weekend: 0.6,
@@ -331,7 +371,7 @@ function travellerType(stamps = S.stamps) {
   const vibe2 = vr[1] && vr[1][1] >= 2 ? VIBES.find((v) => v.id === vr[1][0]) : null;
   const meters = [
     ['Explorer', st.countries / 20], ['Collector', st.places / 50], ['Globetrotter', st.cont / 6],
-    ['Loyalty', repeat / 0.5], ['2026 energy', st.p26 / 10],
+    ['Hiker', st.hikes / 10], ['2026 energy', st.p26 / 10],
   ].map(([l, v]) => [l, Math.round(Math.min(1, v) * 100)]);
   const vibeMix = vr.map(([id, n]) => ({ v: VIBES.find((x) => x.id === id), pct: Math.round((n / themed) * 100) }));
   const name = arch.id === 'rookie' ? arch.n : `${vibe.adj} ${arch.n}`;
@@ -372,7 +412,7 @@ function travellerSummary(name, t, sm) {
   if (sm.fav) parts.push(`The favourite is <b>${flag(sm.fav)} ${esc(cname(sm.fav))}</b> (${sm.top[0][1]} place${sm.top[0][1] > 1 ? 's' : ''})${busiest ? `, and <b>${busiest}</b> was the busiest travel year with ${sm.years[busiest]} trip${sm.years[busiest] > 1 ? 's' : ''}` : ''}.`);
   if (t.vibeMix.length) parts.push(`Mostly drawn to <b>${esc(t.vibe.n.toLowerCase())}</b> spots${t.vibe2 ? `, with a soft spot for <b>${esc(t.vibe2.n.toLowerCase())}</b> places` : ''}.`);
   if (st.p26) parts.push(`In 2026 so far: ${st.p26} place${st.p26 > 1 ? 's' : ''} in ${st.c26} countr${st.c26 > 1 ? 'ies' : 'y'}.`);
-  if (t.repeat >= 0.2) parts.push(`Loves going back: ${Math.round(t.repeat * 100)}% of places were visited more than once.`);
+  if (t.st.hikes) parts.push(`Has conquered ${t.st.hikes} hike${t.st.hikes > 1 ? 's' : ''}, topping out at ${t.st.peak.toLocaleString('en')} m. ⛰️`);
   parts.push(missing.length ? `Next quest 🗺️: first stamp in <b>${esc(missing[0])}</b>${missing.length > 1 ? ` (${missing.length} continents still to unlock)` : ''}.` : 'All six continents unlocked: a true world explorer! 🌏');
   return parts.join(' ');
 }
@@ -458,6 +498,14 @@ const CAT_RUN = `<div class="cat-run" aria-hidden="true"><div class="cat-sky">�
     <path d="M126 60 q20 8 36 -2 l2 6 q-20 10 -40 2z" fill="#e63946"/><path class="scarf" d="M132 64 q-8 6 -18 4 l2 8 q10 0 18 -6z" fill="#e63946"/>
     <path d="M130 63 l2 4 M136 64 l1 4 M142 64 v4 M148 63 v4 M154 62 v4" stroke="#fff" stroke-width="1.4" opacity=".7"/>
   </g></svg></div><div class="cat-ground"></div></div>`;
+
+/* v2.0.0 country stamp with a small caption under it */
+function countryTile(c, n, i, uid = '') {
+  const h = hash(c), rot = ((h >>> 6) % 15) - 7;
+  return `<button class="ctile" style="--r:${rot}deg;--d:${(i * 0.06).toFixed(2)}s" data-act="open-country" data-code="${esc(c)}" aria-label="${esc(cname(c))}: ${n} places">
+    <span class="stamp cstamp">${window.TPStamps.countryStampSVG(c, cname(c), n, uid)}</span><span class="ccap">${esc(cname(c))}</span></button>`;
+}
+function countryCounts() { const by = {}; for (const s of S.stamps) by[s.country_code] = (by[s.country_code] || 0) + 1; return Object.keys(by).sort((a, b) => cname(a).localeCompare(cname(b))).map((c) => [c, by[c]]); }
 
 /* ---------- Home (data page) ---------- */
 function mrz(o, st) {
@@ -548,10 +596,7 @@ function renderHome() {
     </div>
     <div class="section">
       <h3 class="h-title" style="font-size:1.05rem">🛂 My country stamps<small>${st.countries} ${st.countries === 1 ? 'country' : 'countries'} · tap one to open its page</small></h3>
-      ${codes.length ? `<div class="paper cstamps"><div class="stamp-grid">${codes.map((c, i) => {
-        const h = hash(c), rot = ((h >>> 6) % 17) - 8;
-        return `<button class="stamp cstamp" style="--r:${rot}deg;--d:${(i * 0.07).toFixed(2)}s" data-act="open-country" data-code="${esc(c)}" aria-label="${esc(cname(c))}: ${byCountry[c].length} places">${window.TPStamps.countryStampSVG(c, cname(c), byCountry[c].length)}</button>`;
-      }).join('')}</div></div>`
+      ${codes.length ? `<div class="paper cstamps"><div class="ctile-grid">${codes.map((c, i) => countryTile(c, byCountry[c].length, i, 'h')).join('')}</div></div>`
         : `<div class="next-card">No stamps yet. <button class="btn btn-gold btn-sm" data-act="add-stamp">+ Add your first stamp</button></div>`}
       <div class="row" style="margin-top:12px"><button class="btn btn-primary" data-act="add-stamp">＋ Quick Stamp</button></div>
     </div>
@@ -584,14 +629,13 @@ function pages() {
 function pageHTML(pg, i, total) {
   const no = `<div class="page-no">— ${String(i + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')} —</div>`;
   if (pg.type === 'owner') {
-    const st = stats();
-    return `${globeWM}<div class="owner-page">
-      <div class="meta" style="letter-spacing:.3em;font-size:.72rem;color:var(--muted)">THIS PASSPORT BELONGS TO</div>
-      <div class="avatar" style="width:110px;height:136px;font-size:2.4rem">${esc(initials(ownerName()))}</div>
-      <div class="big">${esc(ownerName())}</div>
-      <div style="font-family:var(--mono);letter-spacing:.2em;color:var(--muted)">${passNo(S.owner.email)}</div>
-      <div class="chips" style="justify-content:center"><span class="chip static">🌍 ${st.countries} countries</span><span class="chip static">📍 ${st.places} places</span><span class="chip static">🧭 ${st.cont} continents</span></div>
-      <p style="color:var(--muted);font-size:.86rem;margin-top:14px">${total > 2 ? 'Flip the page to see your stamps ▶' : 'Your stamp pages are empty — add your first stamp!'}</p>
+    const st = stats(), cc = countryCounts();
+    return `${globeWM}<div class="owner-v2">
+      <div class="belongs">This passport belongs to</div>
+      <div class="sig-name">${esc(ownerName())}</div>
+      <div class="sig-line"><span>${passNo(S.owner.email)}</span><span>🌍 ${st.countries} · 📍 ${st.places}${st.hikes ? ` · 🥾 ${st.hikes}` : ''}</span></div>
+      ${cc.length ? `<div class="ctile-grid small">${cc.map(([c, n], i) => countryTile(c, n, i, 'o')).join('')}</div>`
+        : '<p style="color:var(--muted);margin-top:30px">Your stamp pages are empty. Add your first stamp! 🛂</p>'}
     </div>${no}`;
   }
   if (pg.type === 'blank') {
@@ -789,6 +833,9 @@ function openStampForm({ id, code } = {}) {
       <div class="row end"><button type="button" class="btn btn-ghost" data-act="close">Cancel</button><button type="submit" class="btn btn-primary">${s ? 'Save changes' : 'Stamp it! 🛂'}</button></div>
     </form>`);
 }
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'hikeSearch') { hikeQ = e.target.value; const pos = e.target.selectionStart; renderHikes(); const n = $('#hikeSearch'); n.focus(); n.setSelectionRange(pos, pos); }
+});
 $('#modalCard').addEventListener('input', (e) => {
   if (e.target.id === 'qsSearch') { QS.q = e.target.value; $('#qsCountries').innerHTML = qsCountriesHTML(); }
   if (e.target.id === 'qsPlaceSearch') qsFilterPlaces();
@@ -851,7 +898,7 @@ function openAccount() {
     <div class="row"><button class="btn btn-ghost" data-act="edit-name" data-email="${esc(S.me.email)}">✏️ Change display name</button>
     <button class="btn btn-ghost" data-act="change-pw">🔐 Change password</button>
     <button class="btn btn-danger" data-act="logout">Log out</button></div>
-    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v1.3.0</p>`);
+    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v2.0.0</p>`);
 }
 function openNameForm(email) {
   const u = email === S.me.email ? S.me : S.members.find((m) => m.email === email) || S.owner;
@@ -877,14 +924,14 @@ function renderRewards() {
       <div class="pc-body">
         <div class="pc-title">${esc(name)} <button class="icon-btn" style="width:30px;height:30px;font-size:.8rem;vertical-align:middle" data-act="edit-name" data-email="${esc(S.owner.email)}" aria-label="Edit name">✏️</button></div>
         <div class="pc-rank">★ ${esc(rankTitle(st))}</div>
-        <div class="pc-stats"><div><b>${st.countries}</b><span>Countries</span></div><div><b>${st.places}</b><span>Places</span></div><div><b>${st.cont}</b><span>Continents</span></div><div><b>${st.p26}</b><span>In 2026</span></div></div>
+        <div class="pc-stats"><div><b>${st.countries}</b><span>Countries</span></div><div><b>${st.places}</b><span>Places</span></div><div><b>${st.cont}</b><span>Continents</span></div><div><b>${st.p26}</b><span>In 2026</span></div><div><b>${st.hikes}</b><span>Hikes</span></div></div>
       </div>
     </div>
     <div class="ach-grid">${ACH.map((a) => { const on = st[a.k] >= a.n; return `<div class="ach ${on ? 'on' : ''}">
       <div class="ico">${a.ico}</div><div class="t">${esc(a.t)}</div><div class="d">${esc(a.d)}</div>
       ${on ? '<div class="badge">✓ UNLOCKED</div>' : `<div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (st[a.k] / a.n) * 100).toFixed(0)}%"></div></div><div class="d">${st[a.k]} / ${a.n}</div>`}
     </div>`; }).join('')}</div>
-    <p style="color:#9fb0cd;font-size:.82rem;margin-top:16px">Repeat visits to the same place count once, and places in the same country count as one country.</p>
+    <p style="color:#9fb0cd;font-size:.82rem;margin-top:16px">Only unique places, countries and hikes count: going back to the same place again never adds extra.</p>
   </div>`;
 }
 
@@ -904,6 +951,47 @@ async function renderMap() {
   try { await ensureWorld(); } catch (e) { $('#mapCard').innerHTML = `<p class="empty" style="padding:30px;color:#f3b6b0">${esc(e.message)}</p>`; return; }
   if (S.view !== 'map') return;
   drawWorld($('#mapCard'), codes, byCountry);
+}
+
+
+/* ---------- v2.0.0 Hikes ---------- */
+const HLEVEL = { easy: ['Easy', '🟢'], moderate: ['Moderate', '🟠'], hard: ['Hard', '🔴'], expert: ['Expert', '🟣'] };
+let hikeFilter = 'all', hikeQ = '';
+function renderHikes() {
+  const H = window.TPHikes || [], done = Object.fromEntries(S.hikes.map((h) => [h.hike_id, h])), st = stats();
+  const q = hikeQ.trim().toLowerCase();
+  const list = H.filter((h) => (hikeFilter === 'all' || (hikeFilter === 'done' ? done[h.id] : h.level === hikeFilter)) && (!q || (h.name + ' ' + h.where + ' ' + cname(h.code)).toLowerCase().includes(q)));
+  const by = {}; for (const h of list) (by[h.code] ||= []).push(h);
+  const codes = Object.keys(by).sort((a, b) => cname(a).localeCompare(cname(b)));
+  const climbed = S.hikes.reduce((t, h) => t + (hikeIndex()[h.hike_id]?.m || 0), 0);
+  $('#main').innerHTML = `<div class="view">
+    <h2 class="h-title">🥾 ${isMine() ? 'My Hikes' : esc(ownerName()) + '’s Hikes'}<small>${H.length} well-known mountains, hills & treks</small></h2>
+    <div class="hike-hero">
+      <div><b>${st.hikes}</b><span>hikes done</span></div>
+      <div><b>${st.peak ? st.peak.toLocaleString('en') + ' m' : '—'}</b><span>highest summit</span></div>
+      <div><b>${climbed.toLocaleString('en')} m</b><span>summits stacked</span></div>
+    </div>
+    <input class="input hike-search" id="hikeSearch" placeholder="🔍 Search a mountain, hill or country" value="${esc(hikeQ)}" autocomplete="off">
+    <div class="chips hike-filter">${[['all', 'All'], ['done', '✓ Done'], ...Object.entries(HLEVEL).map(([k, [n, e]]) => [k, `${e} ${n}`])].map(([k, n]) => `<button class="chip ${hikeFilter === k ? 'on' : ''}" data-act="hike-filter" data-k="${k}">${n}</button>`).join('')}</div>
+    ${codes.map((c) => `<div class="hike-country">${flag(c)} ${esc(cname(c))}</div><div class="hike-grid">${by[c].map((h) => {
+      const d = done[h.id], [ln, le] = HLEVEL[h.level];
+      return `<div class="hike-card ${d ? 'done' : ''}">
+        <div class="hike-badge">${window.TPStamps.hikeBadgeSVG(h, !!d)}</div>
+        <div class="hike-info"><b>${esc(h.name)}</b><small>📍 ${esc(h.where)} · ${h.kind}</small>
+          <span class="lvl lvl-${h.level}">${le} ${ln}</span><p>${esc(h.blurb)}</p>
+          ${d ? `<div class="row"><span class="hk-done">✓ Hiked ${esc(sortYears(d.years).map(yLab).join(', '))}</span><button class="linkish" data-act="hike-undo" data-id="${h.id}">undo</button></div>`
+            : `<button class="btn btn-primary btn-sm" data-act="hike-do" data-id="${h.id}">＋ I hiked it</button>`}</div></div>`;
+    }).join('')}</div>`).join('') || '<p class="empty" style="color:#9fb0cd">No hike matches. Try another word.</p>'}
+    <p style="color:#9fb0cd;font-size:.8rem;margin-top:14px">Heights are summit elevations (for treks: the base camp or highest pass). Check trail conditions, permits and seasons before you go.</p>
+  </div>`;
+}
+function openHikeDone(id) {
+  const h = hikeIndex()[id]; if (!h) return;
+  openModal(`<div style="text-align:center"><div class="hike-hero-badge">${window.TPStamps.hikeBadgeSVG(h, false)}</div>
+    <h3>${esc(h.name)}</h3><p style="color:var(--muted);margin:4px 0 12px">${flag(h.code)} ${esc(h.where)} · ${h.m.toLocaleString('en')} m</p></div>
+    <div class="qs-step"><span class="qs-n">✓</span>When did you hike it?</div>
+    <div class="chips qs-years">${QUICK_YEARS.map((y) => `<button type="button" class="chip ${y === '2026' ? 'on' : ''}" data-act="yr" data-y="${y}">${yLab(y)}</button>`).join('')}</div>
+    <button class="btn btn-primary btn-block qs-go" data-act="hike-save" data-id="${h.id}">Add to my hikes 🥾</button>`);
 }
 
 /* ---------- Admin ---------- */
@@ -1034,6 +1122,16 @@ document.addEventListener('click', async (e) => {
     case 'qs-place': { const n = el.dataset.name; QS.sel.has(n) ? QS.sel.delete(n) : QS.sel.add(n); el.classList.toggle('on', QS.sel.has(n)); el.innerHTML = (QS.sel.has(n) ? '✓ ' : '') + esc(n) + (el.innerHTML.includes('📍') ? ' <small>📍</small>' : ''); qsRefresh(); break; }
     case 'qs-all': { const all = (S.catalog.places[QS.code] || []).map((p) => p.name); const every = all.every((n) => QS.sel.has(n)); QS.sel = new Set(every ? [] : all); qsRefresh(); el.textContent = every ? 'Select all' : 'Clear all'; break; }
     case 'qs-go': await qsSubmit(el); break;
+    case 'hike-filter': hikeFilter = el.dataset.k; renderHikes(); break;
+    case 'hike-do': openHikeDone(id); break;
+    case 'hike-save': {
+      const years = $$('#modalCard .chip.on[data-y]').map((b) => b.dataset.y);
+      if (!years.length) return toast('Pick when you hiked it', true);
+      await busy(el, async () => { await api('/hikes', { method: 'POST', body: { email: S.viewEmail, hike_id: id, years } }); closeModal(); await loadPassport(); toast('Summit stamped! 🥾⛰️'); render(); });
+      break;
+    }
+    case 'hike-undo': if (!confirmBox('Remove this hike from your list?')) return;
+      await busy(el, async () => { await api(`/hikes?email=${enc(S.viewEmail)}&id=${enc(id)}`, { method: 'DELETE' }); await loadPassport(); render(); }); break;
     case 'view-self': setViewEmail(S.me.email); break;
     case 'open-stamp': openStamp(id); break;
     case 'add-stamp': openStampForm({ code: el.dataset.code }); break;

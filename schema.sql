@@ -33,3 +33,6 @@ CREATE TABLE IF NOT EXISTS photos (
 CREATE TABLE IF NOT EXISTS access_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL, name TEXT, message TEXT, created_at INTEGER,
   status TEXT NOT NULL DEFAULT 'pending', handled_by TEXT, handled_at INTEGER);
+CREATE TABLE IF NOT EXISTS hikes_done (
+  email TEXT NOT NULL, hike_id TEXT NOT NULL, years TEXT NOT NULL DEFAULT '[]', created_at INTEGER, updated_at INTEGER,
+  PRIMARY KEY (email, hike_id));

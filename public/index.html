@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Inter:wght@400;500;600;700&family=Courier+Prime:wght@700&family=Baloo+2:wght@700;800&family=Bangers&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Inter:wght@400;500;600;700&family=Courier+Prime:wght@700&family=Baloo+2:wght@700;800&family=Bangers&family=Fredoka:wght@500;600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
 </head>
 <body>
@@ -34,7 +34,7 @@
     </div>
     <div class="paper auth-page" id="authPage"></div>
   </div>
-  <p class="credit">Developed by MohdRiduan · v1.3.0 <span class="snowflake">❄</span></p>
+  <p class="credit">Developed by MohdRiduan · v2.0.0 <span class="snowflake">❄</span></p>
 </section>
 
 <!-- App shell -->
@@ -45,6 +45,7 @@
       <button data-view="home">🏠<span>Home</span></button>
       <button data-view="passport">🛂<span>Passport</span></button>
       <button data-view="rewards">🏆<span>Rewards</span></button>
+      <button data-view="hikes">🥾<span>Hikes</span></button>
       <button data-view="admin" class="admin-only">🛡️<span>Admin</span></button>
     </nav>
     <div class="top-actions">
@@ -55,11 +56,12 @@
   </header>
   <div class="viewing hidden" id="viewing"></div>
   <main id="main"></main>
-  <footer class="credit">Developed by MohdRiduan · v1.3.0 ❄</footer>
+  <footer class="credit">Developed by MohdRiduan · v2.0.0 ❄</footer>
 </section>
 
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-card" id="modalCard"></div></div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
+<script src="/hikes.js"></script>
 <script src="/stamps.js"></script>
 <script src="/app.js"></script>
 </body>

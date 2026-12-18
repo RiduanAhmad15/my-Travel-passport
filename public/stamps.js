@@ -1,4 +1,4 @@
-/* my-Travel-passport · v1.3.0 · cartoon sticker stamps · Developed by MohdRiduan */
+/* my-Travel-passport · v2.0.0 · cartoon sticker stamps, country & hike stamps · Developed by MohdRiduan */
 /* Each stamp is drawn as SVG: a frame shape + a landmark motif that matches the place. */
 (function () {
   // ---- Landmark motifs (40×40 line art, ink = currentColor) ----
@@ -36,6 +36,11 @@
     tower: 'M16 37V14h8v23M16 14l4-10 4 10M20 4V1M18 19h4v4h-4zM12 37h16M10 37V27h6M30 37V27h-6',
     plane: 'M20 3q2 0 2 5v8l14 8v3l-14-5v9l4 3v2l-6-1.5-6 1.5v-2l4-3v-9L4 27v-3l14-8V8q0-5 2-5z',
     compass: 'M20 7l3 13-3 13-3-13zM7 20l13-3 13 3-13 3z|c20,20,15',
+    crescent: 'M25 5a15 15 0 1 0 9 26 12 12 0 1 1-9-26zM30 13l1.4 3.6 3.8.2-3 2.4 1 3.7-3.2-2.1-3.2 2.1 1-3.7-3-2.4 3.8-.2z',
+    acacia: 'M20 37V19M20 24l-7-6M20 22l6-5M5 15q15-11 30 0q-15 5-30 0zM2 37h36|c31,7,3',
+    cedar: 'M20 3 9 15h6L6 25h8L4 34h32l-10-9h8l-9-10h6zM20 34v4M14 38h12',
+    temple: 'M20 3 5 13h30zM8 13v2h24v-2M10 15v18M16 15v18M24 15v18M30 15v18M6 33h28v4H6z',
+    mountains2: 'M2 34 12 18l6 8 9-15 11 23zM24 15l3 3 3-3M2 37h36|c8,8,2.5',
   };
 
   // Places with a well-known landmark (key = "CC:City" or "City")
@@ -82,6 +87,67 @@
     AU: 'opera', NZ: 'mountain', US: 'skyline', CA: 'mountain', MX: 'pyramid', PE: 'mountain', CL: 'mountain', BR: 'palm',
   };
   const FALLBACK = ['plane', 'compass', 'skyline', 'wave', 'mountain', 'tower'];
+  // v2.0.0: a motif for every country (overrides the v1 COUNTRY map where both exist)
+  const CM = {
+    // Asia
+    AF: 'mountains2', AM: 'cathedral', AZ: 'skyline', BH: 'skyline', BD: 'mosque', BT: 'temple', BN: 'mosque', KH: 'temple', CN: 'pagoda', CY: 'wave',
+    GE: 'mountain', IN: 'mosque', ID: 'volcano', IR: 'mosque', IQ: 'mosque', IL: 'colosseum', JP: 'fuji', JO: 'dunes', KZ: 'mountains2', KW: 'skyline',
+    KG: 'mountains2', LA: 'temple', LB: 'cedar', MY: 'twin', MV: 'palm', MN: 'mountains2', MM: 'pagoda', NP: 'mountain', KP: 'tower', OM: 'mosque',
+    PK: 'mosque', PS: 'mosque', PH: 'palm', QA: 'skyline', SA: 'kaaba', SG: 'mbs', KR: 'pagoda', LK: 'palm', SY: 'colosseum', TJ: 'mountains2',
+    TH: 'temple', TL: 'palm', TR: 'mosque', TM: 'dunes', AE: 'burj', UZ: 'mosque', VN: 'pagoda', YE: 'tower', HK: 'skyline', MO: 'cathedral', TW: 'skyline',
+    // Africa
+    DZ: 'dunes', AO: 'acacia', BJ: 'palm', BW: 'acacia', BF: 'acacia', BI: 'acacia', CV: 'wave', CM: 'acacia', CF: 'acacia', TD: 'dunes', KM: 'palm',
+    CD: 'acacia', CG: 'acacia', CI: 'palm', DJ: 'dunes', EG: 'pyramid', GQ: 'palm', ER: 'dunes', SZ: 'mountain', ET: 'mountains2', GA: 'palm', GM: 'palm',
+    GH: 'castle', GN: 'acacia', GW: 'palm', KE: 'acacia', LS: 'mountains2', LR: 'palm', LY: 'colosseum', MG: 'palm', MW: 'wave', ML: 'mosque', MR: 'dunes',
+    MU: 'palm', MA: 'crescent', MZ: 'wave', NA: 'dunes', NE: 'dunes', NG: 'acacia', RW: 'mountains2', ST: 'palm', SN: 'mosque', SC: 'palm', SL: 'palm',
+    SO: 'wave', ZA: 'mountain', SS: 'acacia', SD: 'pyramid', TZ: 'volcano', TG: 'palm', TN: 'crescent', UG: 'acacia', ZM: 'acacia', ZW: 'acacia',
+    // Europe
+    AL: 'castle', AD: 'mountain', AT: 'mountain', BY: 'castle', BE: 'atomium', BA: 'mosque', BG: 'cathedral', HR: 'wave', CZ: 'castle', DK: 'anchor',
+    EE: 'castle', FI: 'snow', FR: 'eiffel', DE: 'castle', GR: 'colosseum', HU: 'castle', IS: 'volcano', IE: 'castle', IT: 'colosseum', LV: 'cathedral',
+    LI: 'castle', LT: 'castle', LU: 'castle', MT: 'anchor', MD: 'cathedral', MC: 'anchor', ME: 'mountain', NL: 'windmill', MK: 'mountain', NO: 'snow',
+    PL: 'castle', PT: 'anchor', RO: 'castle', RU: 'cathedral', SM: 'castle', RS: 'cathedral', SK: 'castle', SI: 'mountain', ES: 'cathedral', SE: 'snow',
+    CH: 'mountain', UA: 'cathedral', GB: 'bigben', VA: 'cathedral',
+    // North America
+    AG: 'palm', BS: 'palm', BB: 'palm', BZ: 'pyramid', CA: 'mountain', CR: 'volcano', CU: 'palm', DM: 'palm', DO: 'palm', SV: 'volcano', GD: 'palm',
+    GT: 'pyramid', HT: 'palm', HN: 'pyramid', JM: 'palm', MX: 'pyramid', NI: 'volcano', PA: 'anchor', KN: 'palm', LC: 'mountain', VC: 'palm', TT: 'palm',
+    US: 'skyline',
+    // South America
+    AR: 'mountain', BO: 'mountains2', BR: 'palm', CL: 'mountain', CO: 'palm', EC: 'volcano', GY: 'palm', PY: 'palm', PE: 'mountains2', SR: 'palm',
+    UY: 'wave', VE: 'mountain',
+    // Oceania
+    AU: 'opera', FJ: 'palm', KI: 'palm', MH: 'palm', FM: 'palm', NR: 'palm', NZ: 'mountain', PW: 'palm', PG: 'volcano', WS: 'palm', SB: 'palm', TO: 'palm',
+    TV: 'palm', VU: 'volcano',
+  };
+  // v2.0.0: flag colours [main, second] so each country stamp looks like its country
+  const FLAG = Object.fromEntries(('AF:000000,d32011 AM:d90012,0033a0 AZ:00b5e2,ef3340 BH:ce1126,ffffff BD:006a4e,f42a41 BT:ffd520,ff4e12 BN:f7e017,000000 KH:032ea1,e00025 CN:de2910,ffde00 CY:d47600,4e5b31 '
+    + 'GE:ff0000,ffffff IN:ff9933,138808 ID:ce1126,ffffff IR:239f40,da0000 IQ:ce1126,007a3d IL:0038b8,ffffff JP:bc002d,ffffff JO:007a3d,ce1126 KZ:00afca,fec50c KW:007a3d,ce1126 '
+    + 'KG:e8112d,ffef00 LA:ce1126,002868 LB:ed1c24,00a651 MY:010066,cc0001 MV:d21034,007e3a MN:c4272f,015197 MM:fecb00,34b233 NP:dc143c,003893 KP:024fa2,ed1c27 OM:db161b,008000 '
+    + 'PK:01411c,ffffff PS:007a3d,ce1126 PH:0038a8,ce1126 QA:8d1b3d,ffffff SA:006c35,ffffff SG:ef3340,ffffff KR:cd2e3a,0047a0 LK:ffb700,8d153a SY:ce1126,007a3d TJ:cc0000,006600 '
+    + 'TH:a51931,2d2a4a TL:dc241f,ffc726 TR:e30a17,ffffff TM:00843d,d22630 AE:00732f,ff0000 UZ:1eb53a,0099b5 VN:da251d,ffff00 YE:ce1126,000000 HK:de2910,ffffff MO:00785e,ffffff TW:fe0000,000095 '
+    + 'DZ:006233,d21034 AO:cc092f,ffcb00 BJ:008751,fcd116 BW:6da9d2,000000 BF:ef2b2d,009e49 BI:ce1126,1eb53a CV:003893,cf2027 CM:007a5e,fcd116 CF:003082,fcd116 TD:002664,c60c30 '
+    + 'KM:3a75c4,fcd116 CD:007fff,f7d618 CG:009543,fbde4a CI:f77f00,009e60 DJ:6ab2e7,12ad2b EG:ce1126,000000 GQ:3e9a00,e32118 ER:ea0437,4189dd SZ:3e5eb9,ffd900 ET:078930,fcdd09 '
+    + 'GA:009e60,3a75c4 GM:ce1126,0c1c8c GH:ce1126,006b3f GN:ce1126,009460 GW:ce1126,009e49 KE:006600,bb0000 LS:00209f,009543 LR:bf0a30,002868 LY:e70013,239e46 MG:fc3d32,007e3a '
+    + 'MW:ce1126,339e35 ML:14b53a,fcd116 MR:006233,d01c1f MU:ea2839,1a206d MA:c1272d,006233 MZ:007168,d21034 NA:003580,009543 NE:e05206,0db02b NG:008751,ffffff RW:20603d,fad201 '
+    + 'ST:12ad2b,d21034 SN:00853f,fdef42 SC:003f87,d62828 SL:1eb53a,0072c6 SO:4189dd,ffffff ZA:007a4d,de3831 SS:078930,0f47af SD:d21034,007229 TZ:1eb53a,00a3dd TG:006a4e,d21034 '
+    + 'TN:e70013,ffffff UG:fcdc04,d90000 ZM:198a00,ef7d00 ZW:006400,ffd200 '
+    + 'AL:e41e20,000000 AD:10069f,fedf00 AT:ed2939,ffffff BY:c8313e,4aa657 BE:000000,fdda24 BA:002395,fecb00 BG:00966e,d62612 HR:ff0000,171796 CZ:11457e,d7141a DK:c8102e,ffffff '
+    + 'EE:0072ce,000000 FI:002f6c,ffffff FR:0055a4,ef4135 DE:000000,dd0000 GR:0d5eaf,ffffff HU:ce2939,477050 IS:02529c,dc1e35 IE:169b62,ff883e IT:009246,ce2b37 LV:9e3039,ffffff '
+    + 'LI:002b7f,ce1126 LT:fdb913,006a44 LU:ed2939,00a1de MT:cf142b,ffffff MD:0046ae,ffd200 MC:ce1126,ffffff ME:c40308,d3ae3b NL:ae1c28,21468b MK:d20000,ffe600 NO:ba0c2f,00205b '
+    + 'PL:dc143c,ffffff PT:046a38,da291c RO:002b7f,fcd116 RU:0039a6,d52b1e SM:5eb6e4,ffffff RS:c6363c,0c4076 SK:0b4ea2,ee1c25 SI:005da4,ed1c24 ES:aa151b,f1bf00 SE:006aa7,fecc00 '
+    + 'CH:da291c,ffffff UA:0057b7,ffd700 GB:012169,c8102e VA:ffe000,ffffff '
+    + 'AG:ce1126,0072c6 BS:00778b,ffc72c BB:00267f,ffc726 BZ:003f87,ce1126 CA:d52b1e,ffffff CR:002b7f,ce1126 CU:002a8f,cf142b DM:006b3f,d41c30 DO:002d62,ce1126 SV:0047ab,ffffff '
+    + 'GD:ce1126,007a5e GT:4997d0,ffffff HT:00209f,d21034 HN:0073cf,ffffff JM:009b3a,fed100 MX:006847,ce1126 NI:0067c6,ffffff PA:da121a,072357 KN:009e49,ce1126 LC:66ccff,fcd116 '
+    + 'VC:0072c6,fcd116 TT:ce1126,000000 US:b22234,3c3b6e AR:74acdf,f6b40e BO:d52b1e,007934 BR:009c3b,ffdf00 CL:0039a6,d52b1e CO:fcd116,003893 EC:ffdd00,034ea2 GY:009e49,fcd116 '
+    + 'PY:d52b1e,0038a8 PE:d91023,ffffff SR:377e3f,b40a2d UY:0038a8,ffffff VE:ffcc00,cf142b AU:012169,e4002b FJ:68bfe5,002868 KI:ce1126,003f87 MH:003893,dd7500 FM:75b2dd,ffffff '
+    + 'NR:002b7f,ffc61e NZ:012169,c8102e PW:4aadd6,ffde00 PG:000000,ce1126 WS:ce1126,002b7f SB:0051ba,215b33 TO:c10000,ffffff TV:5b97b1,012169 VU:d21034,009543').split(' ').map((x) => { const [k, v] = x.split(':'); return [k, v.split(',').map((c) => '#' + c)]; }));
+  const lum = (h) => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+  const tint = (h, k = .72) => { const n = parseInt(h.slice(1), 16); const m = (v) => Math.round(v + (255 - v) * k); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(m).map((v) => v.toString(16).padStart(2, '0')).join(''); };
+  function flagPalette(code) {
+    let [a, b] = FLAG[code] || ['#4cc9f0', '#ffd166'];
+    if (lum(a) > .92) [a, b] = [b, a];          // never a white outer band
+    if (lum(b) > .92) b = '#ffd166';            // white second colour → sunny accent
+    return { bg: a, inner: '#fffaf0', blob: tint(b, .55), acc: b, star: b, ink: '#1f1a2e' };
+  }
 
   // Entry word by country – a little local flavour
   const WORD = {
@@ -108,7 +174,7 @@
   const hash = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
   function motifFor(code, city, h) {
-    return CITY[code + ':' + city] || CITY[city] || COUNTRY[code] || FALLBACK[h % FALLBACK.length];
+    return CITY[code + ':' + city] || CITY[city] || CM[code] || COUNTRY[code] || FALLBACK[h % FALLBACK.length];
   }
   // Draw one motif at x,y with size px
   function icon(name, x, y, size, sw = 2.2) {
@@ -130,11 +196,11 @@
     const h = hash(s.id + s.city);
     const code = s.country_code, city = String(s.city || '').toUpperCase();
     const shape = SHAPES[h % SHAPES.length];
-    const m = motifFor(code, s.city, h >>> 4);
+    const m = opts.motif || motifFor(code, s.city, h >>> 4);
     const word = WORD[code] || WORDS[(h >>> 9) % WORDS.length];
     const yr = opts.year || '';
     const uid = 'sp' + (opts.uid || '') + s.id;
-    const P = PAL[(opts.pal ?? (h >>> 14)) % PAL.length];
+    const P = opts.palette || PAL[(opts.pal ?? (h >>> 14)) % PAL.length];
     STAR_FILL = P.star;
     // motif sits on a coloured "sun" blob for the cartoon look
     const ic = (name, x, y, size) => `<circle cx="${x + size / 2}" cy="${y + size / 2}" r="${(size * .5).toFixed(1)}" fill="${P.blob}" stroke="none"/>` + icon(name, x, y, size, 2.6);
@@ -215,7 +281,22 @@
   const themeOf = (code, city) => CITY[code + ':' + city] || CITY[city] || COUNTRY[code] || null;
   // v1.3.0: one big cartoon stamp per country (home page)
   function countryStampSVG(code, name, places, uid = '') {
-    return stampSVG({ id: 'C' + code, city: name, country_code: code }, { year: places + (places === 1 ? ' PLACE' : ' PLACES'), uid: 'c' + uid + code });
+    return stampSVG({ id: 'C' + code, city: name, country_code: code }, { year: places + (places === 1 ? ' PLACE' : ' PLACES'), uid: 'c' + uid + code, palette: flagPalette(code), motif: CM[code] || COUNTRY[code] || 'compass' });
   }
-  window.TPStamps = { stampSVG, countryStampSVG, motifFor, themeOf, icons: Object.keys(I) };
+  // v2.0.0 hike badge: round mountain patch, colour by level, snow cap above 2,500 m
+  const LEVEL = { easy: ['#2a9d8f', '#e9f5db'], moderate: ['#f4a261', '#fff1e0'], hard: ['#e76f51', '#ffe8e0'], expert: ['#6a4c93', '#efe7ff'] };
+  function hikeBadgeSVG(h, done) {
+    const [c, bg] = LEVEL[h.level] || LEVEL.moderate, snow = h.m >= 2500, volc = h.kind === 'volcano';
+    const peak = volc ? 'M14 78 L44 34 h12 L86 78Z' : 'M10 78 L38 36 L50 52 L62 28 L90 78Z';
+    const cap = snow ? (volc ? '<path d="M44 34h12l6 10-6-3-6 4-6-4-6 3z" fill="#fff"/>' : '<path d="M62 28l9 15-5-2-4 4-4-4-5 2z" fill="#fff"/><path d="M38 36l6 9-4-1-3 3-3-3-3 1z" fill="#fff"/>') : '';
+    const smoke = volc ? '<path d="M50 30q-4-6 1-10t0-10" fill="none" stroke="#8d99ae" stroke-width="3" stroke-linecap="round" opacity=".7"/>' : '';
+    return `<svg viewBox="0 0 100 100" class="hike-svg${done ? ' done' : ''}" aria-hidden="true">
+      <circle cx="50" cy="50" r="47" fill="${c}" stroke="#1f1a2e" stroke-width="3"/><circle cx="50" cy="50" r="39" fill="${bg}" stroke="#1f1a2e" stroke-width="1.5"/>
+      <clipPath id="hc${h.id}"><circle cx="50" cy="50" r="38"/></clipPath><g clip-path="url(#hc${h.id})">
+      <circle cx="72" cy="30" r="8" fill="#ffd166"/>${smoke}<path d="${peak}" fill="${c}" stroke="#1f1a2e" stroke-width="2.4" stroke-linejoin="round"/>${cap}
+      <path d="M0 80h100v20H0z" fill="#7cb518" stroke="#1f1a2e" stroke-width="2"/><path d="M50 80l-6-10h12z" fill="#2b9348"/></g>
+      ${done ? '<path d="M34 50l10 10 22-22" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 50l10 10 22-22" fill="none" stroke="#1b7f4b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' : ''}
+      <rect x="18" y="80" width="64" height="15" rx="7.5" fill="#fff" stroke="#1f1a2e" stroke-width="2"/><text x="50" y="91.5" text-anchor="middle" font-size="10" font-weight="800" fill="#1f1a2e" font-family="Baloo 2,Inter,sans-serif">${h.m.toLocaleString('en')} m</text></svg>`;
+  }
+  window.TPStamps = { stampSVG, countryStampSVG, hikeBadgeSVG, flagPalette, motifFor, themeOf, icons: Object.keys(I) };
 })();

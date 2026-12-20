@@ -1,7 +1,7 @@
 // my-Travel-passport — Cloudflare Worker API
 // Developed by MohdRiduan · v1.2.0
 import CATALOG from './catalog-data.js';
-const VERSION = '2.0.0';
+const VERSION = '2.0.1';
 const ITER = 30000;                       // PBKDF2 iterations (fits Workers CPU budget)
 const SESSION_MS = 30 * 864e5;            // 30 days
 const PIN_MS = 14 * 864e5;                // PINs valid 14 days

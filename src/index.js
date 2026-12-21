@@ -1,7 +1,7 @@
 // my-Travel-passport — Cloudflare Worker API
 // Developed by MohdRiduan · v1.2.0
 import CATALOG from './catalog-data.js';
-const VERSION = '2.0.1';
+const VERSION = '2.1.0';
 const ITER = 30000;                       // PBKDF2 iterations (fits Workers CPU budget)
 const SESSION_MS = 30 * 864e5;            // 30 days
 const PIN_MS = 14 * 864e5;                // PINs valid 14 days
@@ -108,6 +108,7 @@ const NEW_COUNTRIES = [['HK', '344', 'Hong Kong', 'AS', 22.3, 114.17], ['MO', '4
 const NEW_PLACES = {
   'places-v1.2.0': [['KR', 'Paju'], ['KR', 'Jeju'], ['MY', 'Langkawi']],
   'places-v1.2.0b': [['ES', "Toledo"], ['ES', "Segovia"], ['ES', "Ávila"], ['ES', "El Escorial"], ['ES', "Córdoba"], ['AU', "Fremantle"], ['AU', "Mandurah"], ['AU', "Busselton"], ['AU', "York"], ['AU', "Rottnest Island"], ['AU', "Margaret River"], ['AU', "Broome"], ['AU', "Kalbarri"], ['AU', "Esperance"], ['AU', "Port Douglas"], ['AU', "Noosa"], ['AU', "Airlie Beach"], ['AU', "Agnes Water & 1770"], ['AU', "Longreach"], ['AU', "Mission Beach"], ['AU', "Cooktown"], ['AU', "Stanthorpe"], ['AU', "Toowoomba"], ['AU', "Tamborine Mountain"], ['AU', "Byron Bay"], ['AU', "Bowral"], ['AU', "Yamba"], ['AU', "Bellingen"], ['AU', "Broken Hill"], ['AU', "Kiama"], ['AU', "Thredbo"], ['AU', "Orange"], ['AU', "Echuca"], ['AU', "Port Fairy"], ['AU', "Beechworth"], ['AU', "Lorne"], ['AU', "Daylesford"], ['AU', "Torquay"], ['AU', "Bendigo"], ['AU', "Mildura"], ['AU', "Bicheno"], ['AU', "St Helens"], ['AU', "Stanley"], ['AU', "Richmond"], ['AU', "Launceston"], ['AU', "Port Arthur"], ['AU', "Willunga"], ['AU', "Hahndorf"], ['AU', "Robe"], ['AU', "Port Lincoln"], ['AU', "Clare"], ['AU', "Yulara"], ['AU', "Katherine"], ['AU', "Alice Springs"], ['GB', "Chester"], ['GB', "York"], ['GB', "Blackpool"], ['GB', "Conwy"], ['GB', "Llandudno"], ['GB', "Southport"], ['GB', "Windermere"], ['HK', "Hong Kong"], ['HK', "Tai O"], ['HK', "Lantau Island"], ['HK', "Cheung Chau"], ['HK', "Lamma Island"], ['HK', "Sai Kung"], ['MO', "Macau"], ['PA', "Taboga Island"], ['PA', "El Valle de Antón"], ['PA', "Portobelo"], ['PA', "Gamboa"], ['PA', "San Blas Islands"], ['PA', "Boquete"], ['US', "Austin"], ['US', "Fredericksburg"], ['US', "New Braunfels"], ['US', "Gruene"], ['US', "Wimberley"], ['US', "Lockhart"], ['US', "Galveston"], ['US', "Brenham"], ['US', "College Station"]],
+  'places-v2.1.0': [['FR', "Mont-Saint-Michel"], ['FR', "Versailles"], ['FR', "Disneyland Paris"], ['FR', "Giverny"], ['FR', "Chartres"], ['FR', "Reims"], ['FR', "Amiens"], ['FR', "Arras"], ['FR', "Roubaix"], ['FR', "Calais"], ['FR', "Dunkirk"], ['FR', "Rouen"], ['FR', "Étretat"], ['FR', "Honfleur"], ['FR', "Le Havre"], ['FR', "Bayeux"], ['FR', "Saint-Malo"], ['FR', "Rennes"], ['FR', "Tours"], ['FR', "Amboise"], ['FR', "Colmar"], ['FR', "Metz"], ['FR', "Nancy"], ['FR', "Dijon"], ['FR', "Annecy"], ['FR', "Chamonix"], ['FR', "Grenoble"], ['FR', "Avignon"], ['FR', "Arles"], ['FR', "Aix-en-Provence"], ['FR', "Cannes"], ['FR', "Antibes"], ['FR', "Menton"], ['FR', "Èze"], ['FR', "Saint-Tropez"], ['FR', "Carcassonne"], ['FR', "Lourdes"], ['FR', "Biarritz"], ['FR', "La Rochelle"], ['BE', "Dinant"]],
 };
 async function addNewPlaces(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT)').run();
@@ -189,13 +190,35 @@ async function api(req, env, url) {
     const msg = String(b.message || '').trim().slice(0, 200);
     if (!validEmail(email)) return err('Enter a valid email');
     if (!name) return err('Please enter your name');
+    // v2.1.0: a private request code lets the requester sign in by themselves once approved (no email needed)
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', rb = new Uint8Array(12); crypto.getRandomValues(rb);
+    const raw = [...rb].map((x) => A[x % 32]).join(''), claim = raw.match(/.{4}/g).join('-');
+    const ch = await sha256('tp-claim:' + raw);
     const exists = await DB.prepare('SELECT email FROM users WHERE email=? AND active=1').bind(email).first();
     if (!exists) {
       const dup = await DB.prepare("SELECT id FROM access_requests WHERE email=? AND status='pending'").bind(email).first();
       const open = await DB.prepare("SELECT COUNT(*) AS n FROM access_requests WHERE status='pending'").first();
-      if (!dup && (open?.n || 0) < 100) await DB.prepare('INSERT INTO access_requests(email,name,message,created_at) VALUES(?,?,?,?)').bind(email, name, msg, now()).run();
+      if (dup) await DB.prepare('UPDATE access_requests SET claim_hash=?, name=?, message=? WHERE id=?').bind(ch, name, msg, dup.id).run();
+      else if ((open?.n || 0) < 100) await DB.prepare('INSERT INTO access_requests(email,name,message,created_at,claim_hash) VALUES(?,?,?,?,?)').bind(email, name, msg, now(), ch).run();
     }
-    return json({ ok: true }); // same answer either way
+    return json({ ok: true, claim }); // same answer either way
+  }
+  if (p === '/api/access-status' && m === 'POST') {
+    const b = await body(req); const email = cleanEmail(b.email);
+    const raw = String(b.claim || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!validEmail(email) || raw.length !== 12) return err('Check your email and request code');
+    const r = await DB.prepare('SELECT * FROM access_requests WHERE email=? AND claim_hash=? ORDER BY id DESC').bind(email, await sha256('tp-claim:' + raw)).first();
+    if (!r) return json({ status: 'unknown' });
+    if (r.status === 'pending') return json({ status: 'pending' });
+    if (r.status === 'rejected') return json({ status: 'rejected' });
+    if (r.claimed_at) return json({ status: 'used' });
+    const u = await DB.prepare('SELECT * FROM users WHERE email=? AND active=1').bind(email).first();
+    if (!u) return json({ status: 'unknown' });
+    await DB.batch([
+      DB.prepare('UPDATE access_requests SET claimed_at=? WHERE id=?').bind(now(), r.id),
+      DB.prepare('UPDATE users SET must_change=1, fail_count=0, locked_until=0 WHERE email=?').bind(email),
+    ]);
+    return json({ status: 'approved', user: { ...publicUser(u), must_change: true } }, 200, { 'Set-Cookie': await newSession(env, email) });
   }
 
   // ---------- everything below needs a session ----------

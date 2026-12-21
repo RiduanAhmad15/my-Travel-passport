@@ -97,6 +97,20 @@ function renderAuth() {
     pin: 'Each PIN works once. Right after, you’ll set your own password and display name.',
     forgot: 'Your request goes to the admin, who will send you a new 8-digit Family PIN.',
   };
+  if (authMode === 'check') {
+    const j = loadJoin() || {};
+    p.innerHTML = `<h1>Your access request ⏳</h1>
+      <p class="sub">${j.claim ? 'Sent! As soon as the admin approves, this page signs you in and you set your own password. No PIN needed.' : 'Enter the email you used and your request code.'}</p>
+      ${j.claim ? `<div class="claim-box"><small>Your request code</small><b>${esc(j.claim)}</b><span>Keep it if you’ll sign in from another phone or computer.</span></div>` : ''}
+      <form id="checkForm" autocomplete="on">
+        <div class="field"><label for="cEmail">Email</label><input class="input" id="cEmail" type="email" required value="${esc(j.email || '')}"></div>
+        <div class="field"><label for="cCode">Request code</label><input class="input pin-input" id="cCode" required maxlength="14" placeholder="XXXX-XXXX-XXXX" value="${esc(j.claim || '')}" style="letter-spacing:.2em;font-size:1rem"></div>
+        <button class="btn btn-primary btn-block" type="submit">Check if I’m approved</button>
+        <p class="form-msg" id="authMsg"></p>
+      </form>
+      <p class="hint"><button type="button" class="linkish" data-mode="password">← Back to sign in</button></p>`;
+    return;
+  }
   if (authMode === 'join') {
     p.innerHTML = `<h1>Request access 🙋</h1><p class="sub">Send your details to the admin. Once approved, you’ll get an 8-digit Family PIN to sign in.</p>
       <form id="joinForm" autocomplete="on">
@@ -106,7 +120,7 @@ function renderAuth() {
         <button class="btn btn-primary btn-block" type="submit">Send request</button>
         <p class="form-msg" id="authMsg"></p>
       </form>
-      <p class="hint"><button type="button" class="linkish" data-mode="password">← Back to sign in</button></p>`;
+      <p class="hint"><button type="button" class="linkish" data-mode="check">Already requested? Check my request</button><br><button type="button" class="linkish" data-mode="password">← Back to sign in</button></p>`;
     return;
   }
   p.innerHTML = `<h1>Welcome aboard ✈️</h1><p class="sub">Open your passport to continue.</p>
@@ -138,10 +152,15 @@ $('#authPage').addEventListener('submit', async (e) => {
       await api('/change-password', { method: 'POST', body: { password: pw, name } });
       S.me.must_change = false; S.me.name = name; toast('Welcome, ' + name + '! 🎉'); startApp(); return;
     }
+    if (e.target.id === 'checkForm') {
+      const j = { email: $('#cEmail').value.trim().toLowerCase(), claim: $('#cCode').value.trim() };
+      saveJoin(j); await checkJoin(true); return;
+    }
     if (e.target.id === 'joinForm') {
-      await api('/access-request', { method: 'POST', body: { name: $('#jName').value, email: $('#jEmail').value, message: $('#jMsg').value }, quiet: true });
-      e.target.querySelectorAll('input').forEach((i) => (i.disabled = true));
-      msg.className = 'form-msg ok'; msg.textContent = 'Request sent! 🎉 The admin will send you a Family PIN. Then come back and use the Family PIN tab.'; return;
+      const jEmail = $('#jEmail').value.trim().toLowerCase();
+      const r = await api('/access-request', { method: 'POST', body: { name: $('#jName').value, email: jEmail, message: $('#jMsg').value }, quiet: true });
+      saveJoin({ email: jEmail, claim: r.claim });
+      authMode = 'check'; renderAuth(); return;
     }
     const email = $('#aEmail').value.trim().toLowerCase();
     try { localStorage.setItem('tp_email', email); } catch {}
@@ -158,10 +177,28 @@ $('#authPage').addEventListener('submit', async (e) => {
   finally { btn.disabled = false; }
 });
 
+/* v2.1.0 access request: remember the request code on this device and sign in automatically once approved */
+const loadJoin = () => { try { return JSON.parse(localStorage.getItem('tp_join') || 'null'); } catch { return null; } };
+const saveJoin = (j) => { try { localStorage.setItem('tp_join', JSON.stringify(j)); } catch {} };
+const dropJoin = () => { try { localStorage.removeItem('tp_join'); } catch {} };
+async function checkJoin(manual) {
+  const j = loadJoin(); if (!j || !j.claim) return false;
+  const msg = $('#authMsg');
+  try {
+    const r = await api('/access-status', { method: 'POST', body: j, quiet: true });
+    if (r.status === 'approved') { dropJoin(); S.me = r.user; toast('You’re approved! 🎉 Set your password to open your passport.'); showAuth('setpw'); return true; }
+    const t = { pending: '⏳ Still waiting for the admin to approve. Check again later.', rejected: 'Sorry, this request was not approved. Ask the admin for help.', used: 'This request was already used. Sign in with your password, or tap Forgot? for a new PIN.', unknown: 'We couldn’t find a request with that email and code.' }[r.status];
+    if (r.status === 'rejected' || r.status === 'used') dropJoin();
+    if (msg && manual) { msg.className = 'form-msg' + (r.status === 'pending' ? ' ok' : ''); msg.textContent = t; }
+    if (!manual && r.status === 'pending') { authMode = 'check'; renderAuth(); }
+  } catch (e) { if (msg && manual) msg.textContent = e.message; }
+  return false;
+}
+
 /* ---------- App ---------- */
 async function boot() {
   try { const d = await api('/me', { quiet: true }); S.me = d.user; if (S.me.must_change) return showAuth('setpw'); startApp(); }
-  catch { showAuth('password'); }
+  catch { showAuth('password'); if (loadJoin()) checkJoin(false); }
 }
 async function startApp() {
   $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden');
@@ -898,7 +935,7 @@ function openAccount() {
     <div class="row"><button class="btn btn-ghost" data-act="edit-name" data-email="${esc(S.me.email)}">✏️ Change display name</button>
     <button class="btn btn-ghost" data-act="change-pw">🔐 Change password</button>
     <button class="btn btn-danger" data-act="logout">Log out</button></div>
-    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v2.0.1</p>`);
+    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v2.1.0</p>`);
 }
 function openNameForm(email) {
   const u = email === S.me.email ? S.me : S.members.find((m) => m.email === email) || S.owner;
@@ -1019,6 +1056,7 @@ async function renderAdmin() {
     </div>
 
     <div class="card"><h3>🙋 New access requests <span class="count-pill">${(d.joins || []).length}</span></h3>
+      <p style="margin:-4px 0 10px;color:var(--muted);font-size:.84rem">Once you approve, the person is signed in automatically the next time they open the app on the device they requested from, then sets their own password. The PIN is only a backup.</p>
       ${(d.joins || []).length ? d.joins.map((r) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid #ece2c9;padding:8px 0">
         <div><b>${esc(r.name || r.email)}</b><br><small style="color:var(--muted)">${esc(r.email)} · ${fmtDate(r.created_at)}</small>${r.message ? `<br><small>“${esc(r.message)}”</small>` : ''}</div>
         <div class="row"><button class="btn btn-primary btn-sm" data-act="join-approve" data-id="${r.id}">Approve & send PIN</button><button class="btn btn-ghost btn-sm" data-act="join-reject" data-id="${r.id}">Reject</button></div></div>`).join('') : '<p class="empty">No one is waiting.</p>'}
@@ -1224,4 +1262,19 @@ async function renderAdminQuiet() { // refresh admin lists behind the PIN modal
 }
 $('#snowToggle').addEventListener('click', () => Snow.toggle());
 $('#menuBtn').addEventListener('click', openAccount);
+
+/* v2.1.0: put the leading emoji of each title into a gold medallion */
+const EMO = /^\s*((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Regional_Indicator})*)\s*/u;
+function decorateTitles(root = document) {
+  root.querySelectorAll('.h-title:not([data-deco])').forEach((h) => {
+    h.dataset.deco = '1';
+    const t = h.firstChild; if (!t || t.nodeType !== 3) return;
+    const m = t.textContent.match(EMO); if (!m) return;
+    t.textContent = t.textContent.slice(m[0].length);
+    const i = document.createElement('span'); i.className = 'hicon'; i.setAttribute('aria-hidden', 'true'); i.textContent = m[1];
+    h.insertBefore(i, t);
+  });
+}
+new MutationObserver(() => decorateTitles()).observe(document.getElementById('main'), { childList: true, subtree: true });
+
 boot();

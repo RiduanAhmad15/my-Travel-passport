@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS pins (
 CREATE INDEX IF NOT EXISTS idx_pins_hash ON pins(pin_hash);
 CREATE TABLE IF NOT EXISTS reset_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL, created_at INTEGER,
-  status TEXT NOT NULL DEFAULT 'pending', handled_by TEXT, handled_at INTEGER);
+  status TEXT NOT NULL DEFAULT 'pending', handled_by TEXT, handled_at INTEGER, claim_hash TEXT, claimed_at INTEGER);
 CREATE TABLE IF NOT EXISTS countries (
   code TEXT PRIMARY KEY, iso_num TEXT, name TEXT NOT NULL, continent TEXT NOT NULL,
   lat REAL, lng REAL, active INTEGER NOT NULL DEFAULT 1);
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS photos (
   stamp_id INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER);
 CREATE TABLE IF NOT EXISTS access_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL, name TEXT, message TEXT, created_at INTEGER,
-  status TEXT NOT NULL DEFAULT 'pending', handled_by TEXT, handled_at INTEGER);
+  status TEXT NOT NULL DEFAULT 'pending', handled_by TEXT, handled_at INTEGER, claim_hash TEXT, claimed_at INTEGER);
 CREATE TABLE IF NOT EXISTS hikes_done (
   email TEXT NOT NULL, hike_id TEXT NOT NULL, years TEXT NOT NULL DEFAULT '[]', created_at INTEGER, updated_at INTEGER,
   PRIMARY KEY (email, hike_id));

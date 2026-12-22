@@ -547,3 +547,16 @@ body{background:
 .claim-box small{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .claim-box b{font-family:var(--mono);font-size:1.35rem;letter-spacing:.12em;color:var(--ink)}
 .claim-box span{font-size:.76rem;color:var(--muted)}
+/* v2.2.0 buddies & layout */
+.top-stamps{margin-top:4px}
+.top-stamps .h-title{margin-top:6px!important}
+.buddy-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bp{border:1.5px solid var(--line);background:#fffdf8;border-radius:14px;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:700;font-size:.8rem;color:var(--ink)}
+.bp svg{width:64px;height:78px}
+.bp.on{border-color:var(--gold2);box-shadow:0 0 0 3px rgba(201,164,92,.3);background:#fff8e6}
+.cat-svg .wing{transform-box:fill-box;transform-origin:20% 50%;animation:flap .5s ease-in-out infinite alternate}
+@keyframes flap{to{transform:rotate(-14deg)}}
+.buddy-duck .cat-walker{animation-duration:18s}.buddy-bear .cat-walker{animation-duration:17s}
+.buddy-duck .cat-body{animation:waddle .4s ease-in-out infinite alternate;transform-origin:120px 96px}
+@keyframes waddle{from{transform:rotate(-3deg)}to{transform:rotate(3deg) translateY(-1px)}}
+.buddy-duck .leg,.buddy-bear .leg{animation-duration:.4s}

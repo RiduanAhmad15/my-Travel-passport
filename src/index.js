@@ -1,7 +1,7 @@
 // my-Travel-passport — Cloudflare Worker API
 // Developed by MohdRiduan · v1.2.0
 import CATALOG from './catalog-data.js';
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 const ITER = 30000;                       // PBKDF2 iterations (fits Workers CPU budget)
 const SESSION_MS = 30 * 864e5;            // 30 days
 const PIN_MS = 14 * 864e5;                // PINs valid 14 days
@@ -52,7 +52,7 @@ async function body(req) { try { return await req.json(); } catch { return {}; }
 async function currentUser(req, env) {
   const t = cookie(req, 'tp_s');
   if (!t || !/^[a-f0-9]{64}$/.test(t)) return null;
-  const u = await env.DB.prepare('SELECT u.email,u.name,u.role,u.must_change,u.created_at FROM sessions s JOIN users u ON u.email=s.email WHERE s.token_hash=? AND s.expires_at>? AND u.active=1')
+  const u = await env.DB.prepare('SELECT u.email,u.name,u.role,u.must_change,u.created_at,u.buddy FROM sessions s JOIN users u ON u.email=s.email WHERE s.token_hash=? AND s.expires_at>? AND u.active=1')
     .bind(await sha256(t), now()).first();
   return u || null;
 }
@@ -67,7 +67,7 @@ async function recordFail(env, u) {
   const lock = fails >= MAX_FAILS ? now() + LOCK_MS : 0;
   await env.DB.prepare('UPDATE users SET fail_count=?, locked_until=? WHERE email=?').bind(lock ? 0 : fails, lock, u.email).run();
 }
-const publicUser = (u) => ({ email: u.email, name: u.name, role: u.role, must_change: !!u.must_change, created_at: u.created_at });
+const publicUser = (u) => ({ email: u.email, name: u.name, role: u.role, must_change: !!u.must_change, created_at: u.created_at, buddy: u.buddy || 'cat' });
 
 function canAccess(user, email) { return user.email === email || user.role === 'admin'; }
 async function stampFor(env, user, id) {
@@ -251,6 +251,11 @@ async function api(req, env, url) {
   if (p === '/api/profile' && m === 'PUT') {
     const b = await body(req); const email = cleanEmail(b.email) || user.email;
     if (!canAccess(user, email)) return err('Not allowed', 403);
+    if (b.buddy !== undefined) { // v2.2.0 travel buddy: cat · duck · bear
+      if (!['cat', 'duck', 'bear'].includes(b.buddy)) return err('Pick a buddy');
+      await DB.prepare('UPDATE users SET buddy=? WHERE email=?').bind(b.buddy, email).run();
+      if (b.name === undefined) return json({ ok: true });
+    }
     const name = String(b.name || '').trim().slice(0, 40);
     if (!name) return err('Name required');
     await DB.prepare('UPDATE users SET name=? WHERE email=?').bind(name, email).run();
@@ -267,14 +272,14 @@ async function api(req, env, url) {
 
   if (p === '/api/members' && m === 'GET') {
     if (!isAdmin) return json({ members: [publicUser(user)] });
-    const r = await DB.prepare('SELECT email,name,role FROM users WHERE active=1 ORDER BY role, name').all();
+    const r = await DB.prepare('SELECT email,name,role,buddy FROM users WHERE active=1 ORDER BY role, name').all();
     return json({ members: r.results });
   }
 
   if (p === '/api/passport' && m === 'GET') {
     const email = cleanEmail(url.searchParams.get('email')) || user.email;
     if (!canAccess(user, email)) return err('Not allowed', 403);
-    const owner = await DB.prepare('SELECT email,name,role,created_at FROM users WHERE email=?').bind(email).first();
+    const owner = await DB.prepare('SELECT email,name,role,created_at,buddy FROM users WHERE email=?').bind(email).first();
     if (!owner) return err('Not found', 404);
     const r = await DB.prepare(`SELECT s.id,s.country_code,s.city,s.years,s.note,s.created_at,s.updated_at,
         c.name AS country_name, c.continent, c.iso_num, c.lat, c.lng,

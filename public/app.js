@@ -506,15 +506,16 @@ async function homeMap(codes, byCountry) {
 
 
 /* ---------- v1.3.0 travel cat (original character: grey kitty, red scarf, bobble hat) ---------- */
-const CAT_RUN = `<div class="cat-run" aria-hidden="true"><div class="cat-sky">✈︎</div><div class="cat-walker"><svg viewBox="0 0 170 110" class="cat-svg">
-  <g class="suitcase"><path d="M44 50 L60 38" stroke="#3a3a4a" stroke-width="3" stroke-linecap="round"/>
+// v2.2.0 travel buddies (original characters): cat · duck · teddy bear, each rolling a suitcase
+const SUITCASE = `<g class="suitcase"><path d="M44 50 L60 38" stroke="#3a3a4a" stroke-width="3" stroke-linecap="round"/>
     <rect x="6" y="46" width="44" height="46" rx="8" fill="#ffd166" stroke="#3a2a10" stroke-width="3"/>
     <path d="M16 48v42M40 48v42" stroke="#f4a261" stroke-width="4"/><rect x="20" y="40" width="16" height="8" rx="3" fill="none" stroke="#3a2a10" stroke-width="3"/>
     <circle cx="27" cy="62" r="6" fill="#ef476f" stroke="#3a2a10" stroke-width="1.5"/><path d="M27 58l1.2 2.6 2.8.2-2.1 1.8.7 2.7-2.6-1.5-2.6 1.5.7-2.7-2.1-1.8 2.8-.2z" fill="#fff"/>
     <rect x="18" y="74" width="16" height="9" rx="2" fill="#4cc9f0" stroke="#3a2a10" stroke-width="1.5" transform="rotate(-8 26 78)"/>
     <g class="wheel" style="transform-origin:14px 96px"><circle cx="14" cy="96" r="5" fill="#3a3a4a"/><path d="M14 92v8M10 96h8" stroke="#ddd" stroke-width="1.2"/></g>
-    <g class="wheel" style="transform-origin:42px 96px"><circle cx="42" cy="96" r="5" fill="#3a3a4a"/><path d="M42 92v8M38 96h8" stroke="#ddd" stroke-width="1.2"/></g></g>
-  <g class="cat-body">
+    <g class="wheel" style="transform-origin:42px 96px"><circle cx="42" cy="96" r="5" fill="#3a3a4a"/><path d="M42 92v8M38 96h8" stroke="#ddd" stroke-width="1.2"/></g></g>`;
+const BUDDY = {
+  cat: `<g class="cat-body">
     <path class="tail" d="M96 64 q-22 -4 -20 -26 q1 -8 8 -6" fill="none" stroke="#8d99a6" stroke-width="7" stroke-linecap="round"/>
     <g class="leg l1"><rect x="98" y="74" width="9" height="22" rx="4.5" fill="#8d99a6"/><ellipse cx="102.5" cy="96" rx="6" ry="4" fill="#fff"/></g>
     <g class="leg l2"><rect x="128" y="74" width="9" height="22" rx="4.5" fill="#8d99a6"/><ellipse cx="132.5" cy="96" rx="6" ry="4" fill="#fff"/></g>
@@ -534,7 +535,46 @@ const CAT_RUN = `<div class="cat-run" aria-hidden="true"><div class="cat-sky">�
       <ellipse cx="135" cy="50" rx="3" ry="1.8" fill="#ffb3c6" opacity=".7"/><ellipse cx="157" cy="50" rx="3" ry="1.8" fill="#ffb3c6" opacity=".7"/></g>
     <path d="M126 60 q20 8 36 -2 l2 6 q-20 10 -40 2z" fill="#e63946"/><path class="scarf" d="M132 64 q-8 6 -18 4 l2 8 q10 0 18 -6z" fill="#e63946"/>
     <path d="M130 63 l2 4 M136 64 l1 4 M142 64 v4 M148 63 v4 M154 62 v4" stroke="#fff" stroke-width="1.4" opacity=".7"/>
-  </g></svg></div><div class="cat-ground"></div></div>`;
+  </g>`,
+  duck: `<path d="M60 38 Q82 42 100 63" stroke="#3a3a4a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <g class="cat-body">
+    <g class="leg l1"><path d="M106 86v9" stroke="#f77f00" stroke-width="4" stroke-linecap="round"/><path d="M100 97h13l-4-4z" fill="#f77f00" stroke="#c45d00" stroke-width="1"/></g>
+    <g class="leg l2"><path d="M124 86v9" stroke="#f77f00" stroke-width="4" stroke-linecap="round"/><path d="M118 97h13l-4-4z" fill="#f77f00" stroke="#c45d00" stroke-width="1"/></g>
+    <path class="tail" d="M92 70q-9-4-7-14q8 3 10 11z" fill="#ffd60a" stroke="#c9a000" stroke-width="1.3"/>
+    <ellipse cx="114" cy="73" rx="26" ry="18" fill="#ffd60a" stroke="#c9a000" stroke-width="1.5"/><ellipse cx="118" cy="79" rx="14" ry="8" fill="#fff3b0"/>
+    <path class="wing" d="M100 66q13-7 22 6q-11 8-22-1z" fill="#ffc300" stroke="#c9a000" stroke-width="1.3"/>
+    <circle cx="138" cy="46" r="17" fill="#ffd60a" stroke="#c9a000" stroke-width="1.5"/>
+    <path d="M134 30q2-9 8-3q0-7 6-4" fill="none" stroke="#c9a000" stroke-width="2.2" stroke-linecap="round"/>
+    <g class="eyes"><ellipse cx="143" cy="42" rx="3.2" ry="4.2" fill="#24202e"/><circle cx="144.2" cy="40.6" r="1.2" fill="#fff"/></g>
+    <path d="M151 46q11 0 13 5q-6 5-15 1z" fill="#f77f00" stroke="#c45d00" stroke-width="1.2"/><path d="M151 50q6 1 12 1" stroke="#c45d00" stroke-width="1"/>
+    <ellipse cx="139" cy="51" rx="3.5" ry="2" fill="#ff8fab" opacity=".75"/>
+    <path d="M123 58q15 9 30-1l2 6q-17 11-34 2z" fill="#4361ee"/><path class="scarf" d="M127 62q-8 6-17 4l2 7q10 0 17-5z" fill="#4361ee"/>
+    <path d="M128 61l2 4M135 62v4M142 61v4M148 59v4" stroke="#fff" stroke-width="1.4" opacity=".75"/>
+  </g>`,
+  bear: `<path d="M60 38 Q72 44 82 52" stroke="#3a3a4a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <g class="cat-body">
+    <g class="leg l1"><rect x="108" y="80" width="11" height="17" rx="5.5" fill="#8b5a2b"/><ellipse cx="113.5" cy="97" rx="7" ry="3.6" fill="#e9c9a6"/></g>
+    <g class="leg l2"><rect x="124" y="80" width="11" height="17" rx="5.5" fill="#8b5a2b"/><ellipse cx="129.5" cy="97" rx="7" ry="3.6" fill="#e9c9a6"/></g>
+    <rect x="94" y="54" width="15" height="25" rx="6" fill="#2a9d8f" stroke="#1f1a2e" stroke-width="1.5"/><path d="M97 64h9" stroke="#1f1a2e" stroke-width="1.2"/>
+    <ellipse cx="121" cy="68" rx="20" ry="21" fill="#a47148"/><ellipse cx="124" cy="73" rx="12" ry="13" fill="#e9c9a6"/>
+    <path class="tail" d="M106 64Q94 58 83 52" stroke="#a47148" stroke-width="8" stroke-linecap="round" fill="none"/><circle cx="82" cy="51" r="4.5" fill="#8b5a2b"/>
+    <path d="M136 64q8 6 6 16" stroke="#a47148" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <g class="cat-head">
+      <circle cx="113" cy="25" r="7.5" fill="#a47148"/><circle cx="113" cy="25" r="3.8" fill="#e9c9a6"/>
+      <circle cx="139" cy="25" r="7.5" fill="#a47148"/><circle cx="139" cy="25" r="3.8" fill="#e9c9a6"/>
+      <circle cx="126" cy="39" r="18" fill="#a47148"/><ellipse cx="133" cy="46" rx="9.5" ry="7.5" fill="#e9c9a6"/>
+      <g class="eyes"><ellipse cx="124" cy="36" rx="3" ry="3.8" fill="#24202e"/><ellipse cx="135" cy="35.5" rx="3" ry="3.8" fill="#24202e"/><circle cx="125" cy="34.6" r="1.1" fill="#fff"/><circle cx="136" cy="34.1" r="1.1" fill="#fff"/></g>
+      <ellipse cx="137" cy="43" rx="3.8" ry="2.7" fill="#3a2416"/><path d="M137 45.5v2.5q-3 3-6 1M137 48q3 3 6 1" stroke="#3a2416" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="119" cy="45" rx="3.2" ry="1.9" fill="#ff8fab" opacity=".7"/></g>
+    <path d="M108 54q18 8 34-2l2 7q-19 10-38 2z" fill="#e63946"/><path d="M114 57v5M122 58v5M130 58v5M138 56v5" stroke="#fff" stroke-width="2.2"/>
+    <path class="scarf" d="M112 59q-8 7-16 6l2 7q10-1 16-7z" fill="#e63946"/>
+  </g>`,
+};
+function buddyRun(kind) {
+  const k = BUDDY[kind] ? kind : 'cat';
+  return `<div class="cat-run buddy-${k}" aria-hidden="true"><div class="cat-sky">✈︎</div><div class="cat-walker"><svg viewBox="0 0 170 110" class="cat-svg">${SUITCASE}${BUDDY[k]}</svg></div><div class="cat-ground"></div></div>`;
+}
+const BUDDY_LABEL = { cat: '🐱 Cat', duck: '🦆 Duck', bear: '🧸 Teddy bear' };
 
 /* v2.0.0 country stamp with a small caption under it */
 function countryTile(c, n, i, uid = '') {
@@ -590,7 +630,13 @@ function renderHome() {
   const yrs = sm.ys.slice(-10);
   $('#main').innerHTML = `<div class="view">
     <h2 class="h-title">${isMine() ? `Welcome back, ${esc(name)} ✈️` : `Passport of ${esc(name)}`}<small>${tt.arch.e} ${esc(tt.name)}</small></h2>
-    ${CAT_RUN}
+    <div class="section top-stamps">
+      <h3 class="h-title" style="font-size:1.05rem">🛂 My country stamps<small>${st.countries} ${st.countries === 1 ? 'country' : 'countries'} · tap one to open its page</small></h3>
+      ${codes.length ? `<div class="paper cstamps"><div class="ctile-grid">${codes.map((c, i) => countryTile(c, byCountry[c].length, i, 'h')).join('')}</div></div>`
+        : `<div class="next-card">No stamps yet. <button class="btn btn-gold btn-sm" data-act="add-stamp">+ Add your first stamp</button></div>`}
+      <div class="row" style="margin-top:12px"><button class="btn btn-primary" data-act="add-stamp">＋ Quick Stamp</button></div>
+    </div>
+    ${buddyRun(S.owner?.buddy)}
     <div class="datapage paper">
       ${GUILLOCHE}
       <div class="dp-head">
@@ -630,12 +676,6 @@ function renderHome() {
         <div class="sum-box"><h4>Trips by year</h4><div class="yr-chart">${yrs.map((y) => `<div class="yr-col ${y === '2026' ? 'now' : ''}"><i style="height:${Math.max(8, (sm.years[y] / maxY) * 100).toFixed(0)}%"></i><b>${sm.years[y]}</b><span>'${y.slice(2)}</span></div>`).join('') || '<small style="color:var(--muted)">Add visit years to see your timeline.</small>'}</div></div>
       </div>` : ''}
       <div class="mrz">${mrz(o, st)}</div>
-    </div>
-    <div class="section">
-      <h3 class="h-title" style="font-size:1.05rem">🛂 My country stamps<small>${st.countries} ${st.countries === 1 ? 'country' : 'countries'} · tap one to open its page</small></h3>
-      ${codes.length ? `<div class="paper cstamps"><div class="ctile-grid">${codes.map((c, i) => countryTile(c, byCountry[c].length, i, 'h')).join('')}</div></div>`
-        : `<div class="next-card">No stamps yet. <button class="btn btn-gold btn-sm" data-act="add-stamp">+ Add your first stamp</button></div>`}
-      <div class="row" style="margin-top:12px"><button class="btn btn-primary" data-act="add-stamp">＋ Quick Stamp</button></div>
     </div>
     <div class="section">
       <h3 class="h-title" style="font-size:1.05rem">🗺️ My travel map<small>${st.countries} highlighted · pinch with 2 fingers to zoom</small></h3>
@@ -915,7 +955,7 @@ $('#modalCard').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = $('#nmName').value.trim(), email = e.target.dataset.email;
     await busy(e.target.querySelector('[type=submit]'), async () => {
-      await api('/profile', { method: 'PUT', body: { name, email } });
+      await api('/profile', { method: 'PUT', body: { name, email, buddy: $('#nmBuddy').value } });
       if (email === S.me.email) S.me.name = name;
       if (S.me.role === 'admin') S.members = (await api('/members')).members;
       await loadPassport(); closeModal(); toast('Name updated'); renderViewingBar(); render();
@@ -932,15 +972,17 @@ $('#modalCard').addEventListener('submit', async (e) => {
 /* ---------- Account ---------- */
 function openAccount() {
   openModal(`<h3>👤 ${esc(S.me.name || S.me.email)}</h3><p style="color:var(--muted);margin:0 0 16px">${esc(S.me.email)} · <span class="tag ${S.me.role === 'admin' ? 'admin' : ''}">${esc(S.me.role)}</span></p>
-    <div class="row"><button class="btn btn-ghost" data-act="edit-name" data-email="${esc(S.me.email)}">✏️ Change display name</button>
+    <div class="row"><button class="btn btn-ghost" data-act="edit-name" data-email="${esc(S.me.email)}">✏️ Name & travel buddy</button>
     <button class="btn btn-ghost" data-act="change-pw">🔐 Change password</button>
     <button class="btn btn-danger" data-act="logout">Log out</button></div>
-    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v2.1.0</p>`);
+    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v2.2.0</p>`);
 }
 function openNameForm(email) {
   const u = email === S.me.email ? S.me : S.members.find((m) => m.email === email) || S.owner;
-  openModal(`<h3>Display name</h3><form id="nameForm" data-email="${esc(email)}">
+  const bd = (S.owner?.email === email ? S.owner?.buddy : null) || u?.buddy || 'cat';
+  openModal(`<h3>Name & travel buddy</h3><form id="nameForm" data-email="${esc(email)}">
     <div class="field"><label for="nmName">Name shown on the passport</label><input class="input" id="nmName" maxlength="40" required value="${esc(u?.name || '')}"></div>
+    <div class="field"><label>Travel buddy on the home page</label><div class="buddy-pick">${Object.keys(BUDDY).map((k) => `<button type="button" class="bp ${k === bd ? 'on' : ''}" data-act="pick-buddy" data-k="${k}"><svg viewBox="80 0 90 110">${BUDDY[k]}</svg><span>${BUDDY_LABEL[k]}</span></button>`).join('')}</div><input type="hidden" id="nmBuddy" value="${bd}"></div>
     <div class="row end"><button type="button" class="btn btn-ghost" data-act="close">Cancel</button><button class="btn btn-primary" type="submit">Save</button></div></form>`);
 }
 function openPwForm() {
@@ -1154,6 +1196,7 @@ document.addEventListener('click', async (e) => {
   const a = el.dataset.act, id = el.dataset.id, email = el.dataset.email;
   switch (a) {
     case 'close': closeModal(); break;
+    case 'pick-buddy': $$('.buddy-pick .bp').forEach((b) => b.classList.toggle('on', b === el)); $('#nmBuddy').value = el.dataset.k; break;
     case 'open-country': { const n = pages().findIndex((p) => p.code === el.dataset.code); S.page = Math.max(0, n); go('passport'); break; }
     case 'mz': { const z = $('#homeMap')?._zoom; if (!z) break; const k = +el.dataset.k; if (k) z.svg.transition().duration(300).call(z.z.scaleBy, k); else z.svg.transition().duration(300).call(z.z.transform, window.d3.zoomIdentity); break; }
     case 'qs-country': QS.code = el.dataset.code; QS.sel = new Set(); $('#qsCountries').innerHTML = qsCountriesHTML(); qsRefresh(); $('#qsPlacesWrap')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); break;

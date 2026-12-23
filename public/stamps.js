@@ -168,6 +168,10 @@
     { bg: '#ff9f1c', inner: '#fff6ea', blob: '#ffe66d', acc: '#2ec4b6', star: '#2ec4b6', ink: '#3a2310' },
     { bg: '#f72585', inner: '#fff0f7', blob: '#ffd166', acc: '#7209b7', star: '#4cc9f0', ink: '#3a0c2a' },
     { bg: '#90be6d', inner: '#f5fbef', blob: '#f9c74f', acc: '#277da1', star: '#f9c74f', ink: '#1f3a1a' },
+    { bg: '#3a86ff', inner: '#f0f6ff', blob: '#ffbe0b', acc: '#ff006e', star: '#ffbe0b', ink: '#16203f' },
+    { bg: '#ff006e', inner: '#fff0f6', blob: '#8ecae6', acc: '#fb5607', star: '#ffbe0b', ink: '#3a0c2a' },
+    { bg: '#00b4d8', inner: '#effcff', blob: '#ffd166', acc: '#06d6a0', star: '#ef476f', ink: '#0b2d3a' },
+    { bg: '#fb5607', inner: '#fff4ec', blob: '#ffe66d', acc: '#8338ec', star: '#3a86ff', ink: '#3a1a08' },
   ];
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -203,7 +207,7 @@
     const P = opts.palette || PAL[(opts.pal ?? (h >>> 14)) % PAL.length];
     STAR_FILL = P.star;
     // motif sits on a coloured "sun" blob for the cartoon look
-    const ic = (name, x, y, size) => `<circle cx="${x + size / 2}" cy="${y + size / 2}" r="${(size * .5).toFixed(1)}" fill="${P.blob}" stroke="none"/>` + icon(name, x, y, size, 2.6);
+    const ic = (name, x, y, size) => `<circle cx="${x + size / 2}" cy="${y + size / 2}" r="${(size * .5).toFixed(1)}" fill="url(#gs${uid})" stroke="none"/>` + icon(name, x, y, size, 2.6);
     let g = '', fills = '';
     if (shape === 'circle') {
       const fs = fit(city, 108, 12);
@@ -261,7 +265,14 @@
         <text x="60" y="90" font-size="${fit(word, 72, 7)}" text-anchor="middle" class="st-s">${esc(word)}</text>
         <text x="60" y="102" font-size="8.4" text-anchor="middle" class="st-b">${esc(code)} · ${esc(yr)}</text>`;
     }
-    return `<svg class="st-svg cartoon" viewBox="0 0 120 120" aria-hidden="true" style="color:${P.ink}"><g stroke="none">${fills}</g><g fill="none" stroke="currentColor">${g}</g></svg>`;
+    // v2.3.0 extra colour: gradient band, glowing paper centre, sunny motif blob, confetti sparkles
+    const f2 = fills.replace(`fill="${P.bg}"`, `fill="url(#gb${uid})"`).replace(`fill="${P.inner}"`, `fill="url(#gi${uid})"`);
+    const sp = [P.acc, P.star, P.bg], spark = (x, y, r, c) => `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}z" fill="${c}"/>`;
+    const conf = shape === 'postage' ? '' : spark(22, 22, 4, sp[h % 3]) + spark(99, 24, 3.2, sp[(h >> 2) % 3]) + spark(100, 98, 3.6, sp[(h >> 4) % 3]) + spark(20, 96, 3, sp[(h >> 6) % 3]);
+    const defs = `<defs><linearGradient id="gb${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${P.bg}"/><stop offset=".55" stop-color="${P.bg}"/><stop offset="1" stop-color="${P.acc}"/></linearGradient>
+      <radialGradient id="gi${uid}" cx=".5" cy=".42" r=".65"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="${P.inner}"/><stop offset="1" stop-color="${P.blob}" stop-opacity=".55"/></radialGradient>
+      <radialGradient id="gs${uid}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="${P.blob}"/><stop offset="1" stop-color="${P.star}"/></radialGradient></defs>`;
+    return `<svg class="st-svg cartoon" viewBox="0 0 120 120" aria-hidden="true" style="color:${P.ink}">${defs}<g stroke="none">${f2}</g><g stroke="#1f1a2e" stroke-width=".6">${conf}</g><g fill="none" stroke="currentColor">${g}</g></svg>`;
   }
 
   // Shared ink texture filters (3 variants so stamps don't look identical)

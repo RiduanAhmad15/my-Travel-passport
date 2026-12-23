@@ -212,7 +212,7 @@ async function startApp() {
     await loadPassport();
   } catch (e) { toast(e.message, true); return; }
   const v = location.hash.slice(1);
-  go(['home', 'passport', 'rewards', 'hikes', 'admin'].includes(v) && (v !== 'admin' || admin) ? v : 'home');
+  go(['home', 'passport', 'rewards', 'cards', 'hikes', 'admin'].includes(v) && (v !== 'admin' || admin) ? v : 'home');
 }
 async function loadCatalog() {
   S.catalog = await api('/catalog');
@@ -247,7 +247,7 @@ function go(view) {
   window.scrollTo({ top: 0 });
 }
 function render() {
-  const fn = { home: renderHome, passport: renderPassport, rewards: renderRewards, hikes: renderHikes, map: renderHome, admin: renderAdmin }[S.view];
+  const fn = { home: renderHome, passport: renderPassport, rewards: renderRewards, cards: renderCards, hikes: renderHikes, map: renderHome, admin: renderAdmin }[S.view];
   fn && fn();
 }
 function renderViewingBar() {
@@ -723,9 +723,10 @@ function pageHTML(pg, i, total) {
   const c = S.cByCode[pg.code] || { name: pg.code, continent: '' };
   return `${globeWM}<div class="pg-head"><span class="flag">${flag(pg.code)}</span>
       <div><h2>${esc(c.name)}</h2><div class="meta">${esc(CONT[c.continent] || '')} · ${pg.stamps.length} place${pg.stamps.length > 1 ? 's' : ''}</div></div>
-      <div class="tools"><button class="btn btn-ghost btn-sm" data-act="add-stamp" data-code="${esc(pg.code)}" title="Add a place in ${esc(c.name)}">+ Place</button>
+      <div class="tools"><button class="btn btn-ghost btn-sm" data-act="ccard" data-code="${esc(pg.code)}" title="Country card">🃏</button><button class="btn btn-ghost btn-sm" data-act="add-stamp" data-code="${esc(pg.code)}" title="Add a place in ${esc(c.name)}">+ Place</button>
       <button class="btn btn-danger btn-sm" data-act="del-country" data-code="${esc(pg.code)}" title="Remove this country page">🗑</button></div></div>
     <div class="pg-sub"><span>ENTRY · ${esc(pg.code)}</span><span>${esc(sortYears([...new Set(pg.stamps.flatMap((s) => s.years))]).slice(-3).join(' · '))}</span></div>
+    <div class="cmap" id="cmap-${esc(pg.code)}"><div class="cmap-load">🗺️ Drawing ${esc(c.name)}…</div></div>
     <div class="stamp-grid">${pg.stamps.map(stampHTML).join('')}</div>${no}`;
 }
 function renderPassport() {
@@ -752,6 +753,7 @@ function goPage(i, animate = true) {
     book.append(clone); clone.addEventListener('animationend', () => clone.remove());
   }
   S.page = i; cur.innerHTML = pageHTML(P[i], i, P.length);
+  if (P[i].type === 'country') drawCountryMap(P[i].code, P[i].stamps);
   $('#pgCount').textContent = `${i + 1} / ${P.length}`;
   $('#pgIndex').innerHTML = P.map((p, n) => `<button data-act="pg-go" data-n="${n}" class="${n === i ? 'on' : ''}" title="${p.type === 'country' ? esc(cname(p.code)) : p.type === 'owner' ? 'Owner page' : 'New page'}">${p.type === 'country' ? flag(p.code) : p.type === 'owner' ? '👤' : '➕'}</button>`).join('');
 }
@@ -911,6 +913,7 @@ function openStampForm({ id, code } = {}) {
     </form>`);
 }
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'ccSearch') { ccQ = e.target.value; const pos = e.target.selectionStart; renderCards(); const n = $('#ccSearch'); n.focus(); n.setSelectionRange(pos, pos); }
   if (e.target.id === 'hikeSearch') { hikeQ = e.target.value; const pos = e.target.selectionStart; renderHikes(); const n = $('#hikeSearch'); n.focus(); n.setSelectionRange(pos, pos); }
 });
 $('#modalCard').addEventListener('input', (e) => {
@@ -975,7 +978,7 @@ function openAccount() {
     <div class="row"><button class="btn btn-ghost" data-act="edit-name" data-email="${esc(S.me.email)}">✏️ Name & travel buddy</button>
     <button class="btn btn-ghost" data-act="change-pw">🔐 Change password</button>
     <button class="btn btn-danger" data-act="logout">Log out</button></div>
-    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v2.2.0</p>`);
+    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v2.3.0</p>`);
 }
 function openNameForm(email) {
   const u = email === S.me.email ? S.me : S.members.find((m) => m.email === email) || S.owner;
@@ -1071,6 +1074,145 @@ function openHikeDone(id) {
     <div class="qs-step"><span class="qs-n">✓</span>When did you hike it?</div>
     <div class="chips qs-years">${QUICK_YEARS.map((y) => `<button type="button" class="chip ${y === '2026' ? 'on' : ''}" data-act="yr" data-y="${y}">${yLab(y)}</button>`).join('')}</div>
     <button class="btn btn-primary btn-block qs-go" data-act="hike-save" data-id="${h.id}">Add to my hikes 🥾</button>`);
+}
+
+
+/* ---------- v2.3.0 country geography helpers ---------- */
+function placeLL(code, city) { // [lat, lng] — estimated; unknown places sit near the country centre
+  const k = (window.TPCoords || {})[code + '|' + city]; if (k) return k;
+  const c = S.cByCode[code] || { lat: 0, lng: 0 }, h = hash(code + city);
+  return [(c.lat || 0) + ((h % 100) / 100 - 0.5) * 1.2, (c.lng || 0) + (((h >>> 8) % 100) / 100 - 0.5) * 1.2];
+}
+function countryFeature(code) {
+  const iso = String(S.cByCode[code]?.iso_num || window.TPFacts?.[code]?.num || '').padStart(3, '0');
+  if (!WORLD || iso === '000') return null;
+  return (WORLD._feats ||= window.topojson.feature(WORLD, WORLD.objects.countries).features).find((x) => String(x.id) === iso) || null;
+}
+function mainBody(f, lnglats = []) { // drop far-away overseas parts (e.g. French Guiana) unless a stamp is there
+  const d3 = window.d3; if (!f) return null;
+  const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+  const P = polys.map((c) => ({ type: 'Polygon', coordinates: c })), areas = P.map((g) => d3.geoArea(g));
+  const big = P[areas.indexOf(Math.max(...areas))], bc = d3.geoCentroid(big);
+  const keep = P.filter((g) => d3.geoDistance(d3.geoCentroid(g), bc) < 0.32 || lnglats.some((ll) => d3.geoContains(g, ll)));
+  return { type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: keep.map((g) => g.coordinates) } };
+}
+function fitProjection(code, body, lnglats, W, H, pad) {
+  const d3 = window.d3, cc = S.cByCode[code] || {};
+  const ctr = body ? d3.geoCentroid(body) : [cc.lng || 0, cc.lat || 0];
+  const proj = code === 'US' ? d3.geoAlbersUsa() : d3.geoMercator().rotate([-ctr[0], 0]);
+  const feats = [];
+  if (body) feats.push(body); else feats.push(d3.geoCircle().center(ctr).radius(0.5)());
+  lnglats.forEach((ll) => feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: ll } }));
+  if (body && d3.geoArea(body) < 2e-6) feats.push(d3.geoCircle().center(ctr).radius(0.25)()); // tiny states: zoom out a little
+  proj.fitExtent([[pad, pad], [W - pad, H - pad]], { type: 'FeatureCollection', features: feats });
+  return proj;
+}
+async function drawCountryMap(code, stamps) {
+  const box = document.getElementById('cmap-' + code); if (!box) return;
+  try { await ensureWorld(); } catch { box.innerHTML = '<div class="cmap-load">Map needs an internet connection</div>'; return; }
+  if (!document.body.contains(box)) return;
+  const d3 = window.d3, W = 600, H = 420, pal = window.TPStamps.flagPalette(code);
+  const pts = stamps.map((s) => { const [la, ln] = placeLL(code, s.city); return { s, ll: [ln, la] }; });
+  const f = countryFeature(code), body = mainBody(f, pts.map((p) => p.ll));
+  const proj = fitProjection(code, body, pts.map((p) => p.ll), W, H, 62), path = d3.geoPath(proj);
+  const others = (WORLD._feats || []).filter((x) => x !== f);
+  // stamp layout: start above each pin, then gently push overlapping stamps apart
+  const S2 = 78, L = pts.map((p) => { const xy = proj(p.ll) || proj([S.cByCode[code]?.lng || 0, S.cByCode[code]?.lat || 0]) || [W / 2, H / 2]; return { ...p, px: xy[0], py: xy[1], x: xy[0], y: xy[1] - 52 }; });
+  for (let it = 0; it < 80; it++) for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
+    const dx = L[b].x - L[a].x, dy = L[b].y - L[a].y, d = Math.hypot(dx, dy) || 0.01;
+    if (d < S2 + 6) { const k = (S2 + 6 - d) / 2, ux = dx / d, uy = dy / d; L[a].x -= ux * k; L[a].y -= uy * k; L[b].x += ux * k; L[b].y += uy * k; }
+  }
+  L.forEach((p) => { p.x = Math.max(S2 / 2 + 4, Math.min(W - S2 / 2 - 4, p.x)); p.y = Math.max(S2 / 2 + 4, Math.min(H - S2 / 2 - 14, p.y)); });
+  const tint = pal.blob;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="cmap-svg" role="img" aria-label="Map of ${esc(cname(code))} with your stamps">
+    <defs><filter id="cmsh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#1f1a2e" flood-opacity=".25"/></filter>
+      <pattern id="cmdots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="${pal.bg}" opacity=".18"/></pattern></defs>
+    <rect width="${W}" height="${H}" rx="16" fill="#e6f1f7"/>
+    <path d="${path(d3.geoGraticule10()) || ''}" fill="none" stroke="#b8d3e3" stroke-width=".6"/>
+    ${others.map((o) => { const d = path(o); return d ? `<path d="${d}" fill="#f4eedf" stroke="#d3c6a6" stroke-width=".7"/>` : ''; }).join('')}
+    ${body ? `<path d="${path(body)}" fill="${tint}" stroke="${pal.bg}" stroke-width="3" stroke-linejoin="round" filter="url(#cmsh)"/><path d="${path(body)}" fill="url(#cmdots)" stroke="#1f1a2e" stroke-width="1" stroke-dasharray="4 3" stroke-opacity=".55"/>`
+      : `<circle cx="${W / 2}" cy="${H / 2}" r="60" fill="${tint}" stroke="${pal.bg}" stroke-width="3"/>`}
+    <g class="cm-compass" transform="translate(${W - 40} 40)"><circle r="20" fill="#fffaf0" stroke="#c9a45c" stroke-width="1.5"/><path d="M0-16 5 0 0 16-5 0z" fill="${pal.bg}" stroke="#1f1a2e" stroke-width="1"/><text y="-22" text-anchor="middle" font-size="9" font-weight="800" fill="#1f1a2e">N</text></g>
+    ${L.map((p) => `<line x1="${p.px.toFixed(1)}" y1="${p.py.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${(p.y + 10).toFixed(1)}" stroke="#1f1a2e" stroke-width="1.4" stroke-dasharray="3 2"/>`).join('')}
+    ${L.map((p) => `<circle cx="${p.px.toFixed(1)}" cy="${p.py.toFixed(1)}" r="4.5" fill="${pal.acc}" stroke="#1f1a2e" stroke-width="1.6"/>`).join('')}
+    ${L.map((p, i) => `<g class="cm-st" data-act="open-stamp" data-id="${p.s.id}" style="animation-delay:${(i * 0.08).toFixed(2)}s;transform-origin:${p.x.toFixed(0)}px ${p.y.toFixed(0)}px">
+      ${window.TPStamps.stampSVG(p.s, { year: yearLabel(p.s.years), uid: 'cm' }).replace('<svg ', `<svg x="${(p.x - S2 / 2).toFixed(1)}" y="${(p.y - S2 / 2).toFixed(1)}" width="${S2}" height="${S2}" `)}
+      <text x="${p.x.toFixed(1)}" y="${(p.y + S2 / 2 + 10).toFixed(1)}" text-anchor="middle" class="cm-lab">${esc(p.s.city)}</text></g>`).join('')}
+  </svg><div class="cmap-note">📍 Places are shown at their approximate location.</div>`;
+}
+
+/* ---------- v2.3.0 Country Cards (collectible deck for every country) ---------- */
+let ccFilter = 'all', ccQ = '';
+const outlineCache = new Map();
+function outlinePath(code, W = 160, H = 100) {
+  const k = code + W + 'x' + H; if (outlineCache.has(k)) return outlineCache.get(k);
+  if (!window.d3 || !WORLD) return '';
+  const f = countryFeature(code), body = mainBody(f);
+  let d = '';
+  if (body) { const proj = fitProjection(code, body, [], W, H, 6); d = window.d3.geoPath(proj)(body) || ''; }
+  outlineCache.set(k, d); return d;
+}
+function cardData(code) {
+  const F = (window.TPFacts || {})[code] || {}, c = S.cByCode[code] || { name: code, continent: '' };
+  const mine = S.stamps.filter((s) => s.country_code === code);
+  const n = mine.length, rar = n >= 5 ? ['gold', 'Legendary', '★★★'] : n >= 2 ? ['silver', 'Rare', '★★'] : n === 1 ? ['bronze', 'Collected', '★'] : ['locked', 'Not yet visited', '☆'];
+  return { F, c, mine, n, rar };
+}
+function ccArt(code, W, H) {
+  const pal = window.TPStamps.flagPalette(code), d = outlinePath(code, W, H);
+  return `<svg viewBox="0 0 ${W} ${H}" class="ccart-svg" data-outline="${code}" aria-hidden="true">
+    <defs><linearGradient id="ccg${code}${W}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pal.bg}"/><stop offset="1" stop-color="${pal.acc}"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#ccg${code}${W})"/><circle cx="${W * .8}" cy="${H * .22}" r="${H * .45}" fill="#fff" opacity=".18"/>
+    ${d ? `<path d="${d}" fill="#fffdf6" stroke="#1f1a2e" stroke-width="${W > 200 ? 2 : 1.4}" stroke-linejoin="round"/>` : `<text x="${W / 2}" y="${H / 2 + 12}" text-anchor="middle" font-size="${H * .5}">${flag(code)}</text>`}</svg>`;
+}
+function renderCards() {
+  const all = S.catalog.countries.filter((c) => c.active || S.stamps.some((s) => s.country_code === c.code));
+  const got = new Set(S.stamps.map((s) => s.country_code));
+  const q = ccQ.trim().toLowerCase();
+  let list = all.filter((c) => (ccFilter === 'all' || (ccFilter === 'got' ? got.has(c.code) : ccFilter === 'not' ? !got.has(c.code) : c.continent === ccFilter)) && (!q || c.name.toLowerCase().includes(q)));
+  list.sort((a, b) => (got.has(b.code) - got.has(a.code)) || a.name.localeCompare(b.name));
+  const nGot = all.filter((c) => got.has(c.code)).length;
+  $('#main').innerHTML = `<div class="view">
+    <h2 class="h-title">🃏 ${isMine() ? 'My Country Cards' : esc(ownerName()) + '’s Country Cards'}<small>${nGot} of ${all.length} collected · tap a card to flip through its facts</small></h2>
+    <div class="cc-prog"><div class="bar-track"><div class="bar-fill" style="width:${(nGot / all.length * 100).toFixed(1)}%"></div></div></div>
+    <input class="input hike-search" id="ccSearch" placeholder="🔍 Find a country" value="${esc(ccQ)}" autocomplete="off">
+    <div class="chips hike-filter">${[['all', 'All'], ['got', '✓ Collected'], ['not', 'Not yet'], ...CONT_ORDER.map((k) => [k, CONT[k]])].map(([k, n]) => `<button class="chip ${ccFilter === k ? 'on' : ''}" data-act="cc-filter" data-k="${k}">${n}</button>`).join('')}</div>
+    <div class="ccard-grid">${list.map((c, i) => {
+      const { F, n, rar } = cardData(c.code);
+      return `<button class="ccard r-${rar[0]}" data-act="ccard" data-code="${c.code}" style="--d:${Math.min(i, 24) * 0.03}s">
+        <span class="ccd-top"><b>${esc(c.name)}</b><span class="ccd-hp">${n ? n + '📍' : ''}</span><span class="ccd-type" title="${esc(F.type || '')}">${F.te || '🌍'}</span></span>
+        <span class="ccd-art">${ccArt(c.code, 160, 100)}<span class="ccd-flag">${flag(c.code)}</span></span>
+        <span class="ccd-meta">${esc(F.type || '')} · ${esc(CONT[c.continent] || '')}</span>
+        <span class="ccd-rar">${rar[2]} ${rar[1]}</span>
+        <span class="ccd-holo" aria-hidden="true"></span></button>`;
+    }).join('') || '<p class="empty" style="color:#9fb0cd">No country matches.</p>'}</div>
+    <p style="color:#9fb0cd;font-size:.8rem;margin-top:14px">Capital, area, languages and currency come from the open world-countries dataset. Rarity: ★ 1 place · ★★ 2–4 places · ★★★ 5+ places.</p>
+  </div>`;
+  if (!WORLD) ensureWorld().then(() => { if (S.view === 'cards') $$('.ccart-svg').forEach((el) => { el.outerHTML = ccArt(el.dataset.outline, 160, 100); }); }).catch(() => {});
+}
+function openCountryCard(code) {
+  const { F, c, mine, n, rar } = cardData(code);
+  const yrs = sortYears([...new Set(mine.flatMap((s) => s.years))]).map(yLab);
+  const areaBar = Math.min(100, Math.max(4, (Math.log10((F.area || 1) + 1) / Math.log10(17100000)) * 100));
+  const nb = F.bor ? `${F.bor} neighbour${F.bor > 1 ? 's' : ''}${F.land ? ' · landlocked' : ''}` : F.land ? 'Landlocked' : 'Island nation (no land borders)';
+  const idx = S.catalog.countries.findIndex((x) => x.code === code) + 1;
+  openModal(`<div class="bigcard r-${rar[0]}">
+    <div class="bc-top"><span class="bc-stage">${esc(F.sub || CONT[c.continent] || '')}</span><b>${esc(c.name)}</b><span class="bc-hp">${n ? `<small>PLACES</small>${n}` : '<small>NOT YET</small>—'}</span><span class="bc-type">${F.te || '🌍'}</span></div>
+    <div class="bc-art">${ccArt(code, 320, 190)}<span class="bc-flag">${flag(code)}</span>${n ? '' : '<span class="bc-lock">NOT YET VISITED</span>'}</div>
+    <div class="bc-strip">${esc(F.type || '')} type · ${esc(F.dem ? F.dem + ' · ' : '')}${esc(CONT[c.continent] || '')}</div>
+    <div class="bc-moves">
+      <div class="mv"><span class="mv-i">🏛️</span><span class="mv-n">Capital</span><span class="mv-v">${esc(F.cap || '—')}</span></div>
+      <div class="mv"><span class="mv-i">🗣️</span><span class="mv-n">Language</span><span class="mv-v">${esc((F.lang || []).join(', ') || '—')}</span></div>
+      <div class="mv"><span class="mv-i">💰</span><span class="mv-n">Currency</span><span class="mv-v">${esc(F.cur || '—')}</span></div>
+      <div class="mv"><span class="mv-i">📐</span><span class="mv-n">Area</span><span class="mv-v">${(F.area || 0).toLocaleString('en')} km²<i class="mv-bar"><b style="width:${areaBar.toFixed(0)}%"></b></i></span></div>
+      <div class="mv"><span class="mv-i">🧭</span><span class="mv-n">Borders</span><span class="mv-v">${nb}</span></div>
+    </div>
+    <div class="bc-fact"><b>⚡ Fun fact</b>${esc(F.fact || '')}</div>
+    ${n ? `<div class="bc-mine"><b>Your stamps</b><div class="qs-chips">${mine.map((s) => `<button type="button" class="qs-chip" data-act="open-stamp" data-id="${s.id}">📍 ${esc(s.city)}</button>`).join('')}</div>${yrs.length ? `<small>Visited: ${esc(yrs.join(', '))}</small>` : ''}</div>`
+      : `<div class="bc-mine"><button type="button" class="btn btn-primary btn-sm" data-act="add-stamp" data-code="${code}">＋ Stamp ${esc(c.name)}</button></div>`}
+    <div class="bc-foot"><span>${rar[2]} ${rar[1]}</span><span>#${String(idx).padStart(3, '0')}/${S.catalog.countries.length}</span></div>
+    <span class="ccd-holo" aria-hidden="true"></span></div>`);
+  if (!WORLD) ensureWorld().then(() => { const el = $('#modalCard .ccart-svg'); if (el) el.outerHTML = ccArt(code, 320, 190); }).catch(() => {});
 }
 
 /* ---------- Admin ---------- */
@@ -1203,6 +1345,8 @@ document.addEventListener('click', async (e) => {
     case 'qs-place': { const n = el.dataset.name; QS.sel.has(n) ? QS.sel.delete(n) : QS.sel.add(n); el.classList.toggle('on', QS.sel.has(n)); el.innerHTML = (QS.sel.has(n) ? '✓ ' : '') + esc(n) + (el.innerHTML.includes('📍') ? ' <small>📍</small>' : ''); qsRefresh(); break; }
     case 'qs-all': { const all = (S.catalog.places[QS.code] || []).map((p) => p.name); const every = all.every((n) => QS.sel.has(n)); QS.sel = new Set(every ? [] : all); qsRefresh(); el.textContent = every ? 'Select all' : 'Clear all'; break; }
     case 'qs-go': await qsSubmit(el); break;
+    case 'cc-filter': ccFilter = el.dataset.k; renderCards(); break;
+    case 'ccard': openCountryCard(el.dataset.code); break;
     case 'hike-filter': hikeFilter = el.dataset.k; renderHikes(); break;
     case 'hike-do': openHikeDone(id); break;
     case 'hike-save': {

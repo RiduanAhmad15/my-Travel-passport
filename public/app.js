@@ -77,7 +77,17 @@ const confirmBox = (msg) => window.confirm(msg);
 
 /* ---------- Auth ---------- */
 let authMode = 'password';
-function showAuth(mode) { if (mode) authMode = mode; $('#app').classList.add('hidden'); $('#auth').classList.remove('hidden'); closeModal(); renderAuth(); }
+function showAuth(mode) { if (mode) authMode = mode; exitPreviewBar(); $('#app').classList.add('hidden'); $('#auth').classList.remove('hidden'); closeModal(); renderAuth(); }
+/* v2.3.2 admin: preview the sign-in page exactly as a logged-out visitor sees it (stays signed in, nothing is sent) */
+let PREVIEW = false;
+function previewAsVisitor() {
+  PREVIEW = true; authMode = 'password'; closeModal();
+  $('#app').classList.add('hidden'); $('#auth').classList.remove('hidden'); renderAuth();
+  if (!$('#previewBar')) document.body.insertAdjacentHTML('afterbegin', `<div id="previewBar" class="preview-bar"><span>👁 <b>Visitor preview</b> · this is what people see before signing in. Tap the tabs to try each screen; nothing is sent.</span><button type="button" class="btn btn-gold btn-sm" data-act="exit-preview">← Back to admin</button></div>`);
+  window.scrollTo({ top: 0 });
+}
+function exitPreviewBar() { PREVIEW = false; $('#previewBar')?.remove(); }
+function exitPreview() { exitPreviewBar(); authMode = 'password'; $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden'); render(); }
 function renderAuth() {
   const p = $('#authPage');
   if (authMode === 'setpw') {
@@ -139,11 +149,12 @@ function renderAuth() {
     <p class="hint">${hints[authMode]}</p>
     <div class="join-cta"><span>🙋</span><div><b>New here?</b><small>Ask the admin for your own passport. Takes 30 seconds.</small></div><button type="button" class="btn btn-gold btn-sm join-link" data-mode="join">Request access</button></div>
     ${loadJoin() ? '<button type="button" class="linkish" data-mode="check" style="margin-top:8px">⏳ Check my access request</button>' : ''}`;
-  try { const last = localStorage.getItem('tp_email'); if (last) $('#aEmail').value = last; } catch {}
+  if (!PREVIEW) try { const last = localStorage.getItem('tp_email'); if (last) $('#aEmail').value = last; } catch {}
 }
 $('#authPage').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) { authMode = b.dataset.mode; renderAuth(); } });
 $('#authPage').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (PREVIEW) { const m = $('#authMsg'); if (m) { m.className = 'form-msg ok'; m.textContent = '👁 Preview only: in real use this would continue. Nothing was sent.'; } return; }
   const msg = $('#authMsg'); const btn = e.target.querySelector('button[type=submit]'); msg.className = 'form-msg'; msg.textContent = '';
   btn.disabled = true;
   try {
@@ -979,8 +990,9 @@ function openAccount() {
   openModal(`<h3>👤 ${esc(S.me.name || S.me.email)}</h3><p style="color:var(--muted);margin:0 0 16px">${esc(S.me.email)} · <span class="tag ${S.me.role === 'admin' ? 'admin' : ''}">${esc(S.me.role)}</span></p>
     <div class="row"><button class="btn btn-ghost" data-act="edit-name" data-email="${esc(S.me.email)}">✏️ Name & travel buddy</button>
     <button class="btn btn-ghost" data-act="change-pw">🔐 Change password</button>
+    ${S.me.role === 'admin' ? '<button class="btn btn-ghost" data-act="preview-visitor">👁 Preview as visitor</button>' : ''}
     <button class="btn btn-danger" data-act="logout">Log out</button></div>
-    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v2.3.1</p>`);
+    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v2.3.2</p>`);
 }
 function openNameForm(email) {
   const u = email === S.me.email ? S.me : S.members.find((m) => m.email === email) || S.owner;
@@ -1226,6 +1238,8 @@ async function renderAdmin() {
   const status = (u) => (!u.has_pw ? '<span class="tag warn">Needs PIN</span>' : u.must_change ? '<span class="tag warn">Setting up</span>' : '<span class="tag">Active</span>');
   $('#main').innerHTML = `<div class="view">
     <h2 class="h-title">🛡️ Admin<small>Members, PINs, resets & the places catalog</small></h2>
+    <div class="card preview-card"><h3>👁 Visitor view</h3><p style="margin:0 0 10px;color:var(--muted);font-size:.88rem">See the sign-in page exactly as a person who isn’t logged in sees it, including Family PIN, Forgot password and Request access. You stay signed in and nothing is sent.</p>
+      <button class="btn btn-primary" data-act="preview-visitor">Preview as visitor</button></div>
 
     <div class="card"><h3>👪 Members <span class="count-pill">${d.users.length}</span></h3>
       <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Name</th><th class="hide-sm">Email</th><th>🌍</th><th>📍</th><th>Status</th><th></th></tr></thead><tbody>
@@ -1341,6 +1355,8 @@ document.addEventListener('click', async (e) => {
   switch (a) {
     case 'close': closeModal(); break;
     case 'pick-buddy': $$('.buddy-pick .bp').forEach((b) => b.classList.toggle('on', b === el)); $('#nmBuddy').value = el.dataset.k; break;
+    case 'preview-visitor': previewAsVisitor(); break;
+    case 'exit-preview': exitPreview(); break;
     case 'open-country': { const n = pages().findIndex((p) => p.code === el.dataset.code); S.page = Math.max(0, n); go('passport'); break; }
     case 'mz': { const z = $('#homeMap')?._zoom; if (!z) break; const k = +el.dataset.k; if (k) z.svg.transition().duration(300).call(z.z.scaleBy, k); else z.svg.transition().duration(300).call(z.z.transform, window.d3.zoomIdentity); break; }
     case 'qs-country': QS.code = el.dataset.code; QS.sel = new Set(); $('#qsCountries').innerHTML = qsCountriesHTML(); qsRefresh(); $('#qsPlacesWrap')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); break;

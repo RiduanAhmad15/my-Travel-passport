@@ -136,7 +136,9 @@ function renderAuth() {
       <button class="btn btn-primary btn-block" type="submit">${{ password: 'Open passport', pin: 'Continue with PIN', forgot: 'Request a new PIN' }[authMode]}</button>
       <p class="form-msg" id="authMsg"></p>
     </form>
-    <p class="hint">${hints[authMode]}<br><button type="button" class="linkish join-link" data-mode="join">🙋 New here? Request access</button></p>`;
+    <p class="hint">${hints[authMode]}</p>
+    <div class="join-cta"><span>🙋</span><div><b>New here?</b><small>Ask the admin for your own passport. Takes 30 seconds.</small></div><button type="button" class="btn btn-gold btn-sm join-link" data-mode="join">Request access</button></div>
+    ${loadJoin() ? '<button type="button" class="linkish" data-mode="check" style="margin-top:8px">⏳ Check my access request</button>' : ''}`;
   try { const last = localStorage.getItem('tp_email'); if (last) $('#aEmail').value = last; } catch {}
 }
 $('#authPage').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) { authMode = b.dataset.mode; renderAuth(); } });
@@ -978,7 +980,7 @@ function openAccount() {
     <div class="row"><button class="btn btn-ghost" data-act="edit-name" data-email="${esc(S.me.email)}">✏️ Name & travel buddy</button>
     <button class="btn btn-ghost" data-act="change-pw">🔐 Change password</button>
     <button class="btn btn-danger" data-act="logout">Log out</button></div>
-    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v2.3.0</p>`);
+    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v2.3.1</p>`);
 }
 function openNameForm(email) {
   const u = email === S.me.email ? S.me : S.members.find((m) => m.email === email) || S.owner;
@@ -1155,7 +1157,7 @@ function outlinePath(code, W = 160, H = 100) {
 function cardData(code) {
   const F = (window.TPFacts || {})[code] || {}, c = S.cByCode[code] || { name: code, continent: '' };
   const mine = S.stamps.filter((s) => s.country_code === code);
-  const n = mine.length, rar = n >= 5 ? ['gold', 'Legendary', '★★★'] : n >= 2 ? ['silver', 'Rare', '★★'] : n === 1 ? ['bronze', 'Collected', '★'] : ['locked', 'Not yet visited', '☆'];
+  const n = mine.length, rar = n >= 10 ? ['plat', 'Platinum Rose', '💎'] : n >= 5 ? ['gold', 'Gold', '★★★'] : n >= 3 ? ['silver', 'Silver', '★★'] : n >= 1 ? ['bronze', 'Bronze', '★'] : ['locked', 'Not yet visited', '☆'];
   return { F, c, mine, n, rar };
 }
 function ccArt(code, W, H) {
@@ -1186,7 +1188,7 @@ function renderCards() {
         <span class="ccd-rar">${rar[2]} ${rar[1]}</span>
         <span class="ccd-holo" aria-hidden="true"></span></button>`;
     }).join('') || '<p class="empty" style="color:#9fb0cd">No country matches.</p>'}</div>
-    <p style="color:#9fb0cd;font-size:.8rem;margin-top:14px">Capital, area, languages and currency come from the open world-countries dataset. Rarity: ★ 1 place · ★★ 2–4 places · ★★★ 5+ places.</p>
+    <p style="color:#9fb0cd;font-size:.8rem;margin-top:14px">Capital, area, languages and currency come from the open world-countries dataset. Card lining: 🥉 Bronze 1–2 places · 🥈 Silver 3–4 · 🥇 Gold 5–9 · 💎 Platinum rose gold 10+.</p>
   </div>`;
   if (!WORLD) ensureWorld().then(() => { if (S.view === 'cards') $$('.ccart-svg').forEach((el) => { el.outerHTML = ccArt(el.dataset.outline, 160, 100); }); }).catch(() => {});
 }

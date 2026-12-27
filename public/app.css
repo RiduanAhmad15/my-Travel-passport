@@ -626,3 +626,13 @@ body{background:
 .bc-foot{display:flex;justify-content:space-between;margin-top:8px;padding:0 4px;font-size:.72rem;font-weight:800;letter-spacing:.06em;color:#2b2416}
 @media (max-width:420px){.ccard-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 .pg-head{flex-wrap:wrap}.pg-head .tools{gap:4px}.pg-head .tools .btn-sm{padding:6px 9px}
+/* v2.3.1 platinum rose-gold cards (10+ places) */
+.ccard.r-plat,.bigcard.r-plat{--frame:linear-gradient(125deg,#b76e79,#f7d6d0 18%,#e5e4e2 34%,#ffffff 46%,#d9a5a0 60%,#f4f0ee 74%,#b76e79 90%)}
+.r-plat .ccd-holo{opacity:.65;animation-duration:3.5s}
+.ccard.r-plat,.bigcard.r-plat{background-size:200% 200%;animation:plat 5s ease-in-out infinite,fade .4s ease both;box-shadow:0 0 0 1px rgba(255,255,255,.6) inset,0 10px 26px rgba(183,110,121,.45)}
+.ccard.r-plat::after,.bigcard.r-plat::after{content:"✦";position:absolute;right:8px;bottom:6px;z-index:2;color:#fff;font-size:.9rem;text-shadow:0 0 6px #fff,0 0 12px #f7d6d0;animation:twinkle 1.8s ease-in-out infinite}
+@keyframes plat{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes twinkle{50%{opacity:.25;transform:scale(.7)}}
+/* v2.3.1 request access call-to-action on sign-in */
+.join-cta{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px;border-radius:14px;background:linear-gradient(135deg,#fff6e0,#fdecd8);border:1px solid #ecd6a8}
+.join-cta>span{font-size:1.6rem}.join-cta div{flex:1}.join-cta b{display:block;font-family:var(--display)}.join-cta small{color:var(--muted);font-size:.76rem}

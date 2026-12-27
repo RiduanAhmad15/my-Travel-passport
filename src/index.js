@@ -1,7 +1,7 @@
 // my-Travel-passport — Cloudflare Worker API
 // Developed by MohdRiduan · v1.2.0
 import CATALOG from './catalog-data.js';
-const VERSION = '2.3.2';
+const VERSION = '2.4.0';
 const ITER = 30000;                       // PBKDF2 iterations (fits Workers CPU budget)
 const SESSION_MS = 30 * 864e5;            // 30 days
 const PIN_MS = 14 * 864e5;                // PINs valid 14 days
@@ -251,6 +251,12 @@ async function api(req, env, url) {
   if (p === '/api/profile' && m === 'PUT') {
     const b = await body(req); const email = cleanEmail(b.email) || user.email;
     if (!canAccess(user, email)) return err('Not allowed', 403);
+    if (b.favs !== undefined) { // v2.4.0 up to 3 starred favourite countries
+      const favs = [...new Set((Array.isArray(b.favs) ? b.favs : []).map((c) => String(c).toUpperCase()).filter((c) => /^[A-Z]{2}$/.test(c)))];
+      if (favs.length > 3) return err('Pick up to 3 favourite countries');
+      await DB.prepare('UPDATE users SET favs=? WHERE email=?').bind(JSON.stringify(favs), email).run();
+      return json({ ok: true, favs });
+    }
     if (b.buddy !== undefined) { // v2.2.0 travel buddy: cat · duck · bear
       if (!['cat', 'duck', 'bear'].includes(b.buddy)) return err('Pick a buddy');
       await DB.prepare('UPDATE users SET buddy=? WHERE email=?').bind(b.buddy, email).run();
@@ -279,7 +285,7 @@ async function api(req, env, url) {
   if (p === '/api/passport' && m === 'GET') {
     const email = cleanEmail(url.searchParams.get('email')) || user.email;
     if (!canAccess(user, email)) return err('Not allowed', 403);
-    const owner = await DB.prepare('SELECT email,name,role,created_at,buddy FROM users WHERE email=?').bind(email).first();
+    const owner = await DB.prepare('SELECT email,name,role,created_at,buddy,favs FROM users WHERE email=?').bind(email).first();
     if (!owner) return err('Not found', 404);
     const r = await DB.prepare(`SELECT s.id,s.country_code,s.city,s.years,s.note,s.created_at,s.updated_at,
         c.name AS country_name, c.continent, c.iso_num, c.lat, c.lng,

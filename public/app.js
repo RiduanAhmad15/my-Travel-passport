@@ -593,7 +593,7 @@ const BUDDY_LABEL = { cat: '🐱 Cat', duck: '🦆 Duck', bear: '🧸 Teddy bear
 function countryTile(c, n, i, uid = '') {
   const h = hash(c), rot = ((h >>> 6) % 15) - 7;
   return `<button class="ctile" style="--r:${rot}deg;--d:${(i * 0.06).toFixed(2)}s" data-act="open-country" data-code="${esc(c)}" aria-label="${esc(cname(c))}: ${n} places">
-    <span class="stamp cstamp">${window.TPStamps.countryStampSVG(c, cname(c), n, uid)}</span><span class="ccap">${esc(cname(c))}</span></button>`;
+    <span class="stamp cstamp">${window.TPStamps.countryStampSVG(c, cname(c), n, uid)}</span><span class="ccap">${isFav(c) ? '⭐ ' : ''}${esc(cname(c))}</span></button>`;
 }
 function countryCounts() { const by = {}; for (const s of S.stamps) by[s.country_code] = (by[s.country_code] || 0) + 1; return Object.keys(by).sort((a, b) => cname(a).localeCompare(cname(b))).map((c) => [c, by[c]]); }
 
@@ -642,7 +642,8 @@ function renderHome() {
   const maxY = Math.max(1, ...Object.values(sm.years));
   const yrs = sm.ys.slice(-10);
   $('#main').innerHTML = `<div class="view">
-    <h2 class="h-title">${isMine() ? `Welcome back, ${esc(name)} ✈️` : `Passport of ${esc(name)}`}<small>${tt.arch.e} ${esc(tt.name)}</small></h2>
+    <h2 class="h-title">${isMine() ? `Welcome back, ${esc(name)} ✈️` : `Passport of ${esc(name)}`}<small>${st.countries} countries · ${st.places} places</small></h2>
+    ${newYearBanner()}
     <div class="section top-stamps">
       <h3 class="h-title" style="font-size:1.05rem">🛂 My country stamps<small>${st.countries} ${st.countries === 1 ? 'country' : 'countries'} · tap one to open its page</small></h3>
       ${codes.length ? `<div class="paper cstamps"><div class="ctile-grid">${codes.map((c, i) => countryTile(c, byCountry[c].length, i, 'h')).join('')}</div></div>`
@@ -663,14 +664,12 @@ function renderHome() {
           <div class="sig">${esc(name)}</div>
         </div>
         <div class="dp-fields">
-          <div class="dp-f wide"><span>Name / Nama</span><b>${esc(name.toUpperCase())}</b></div>
+          <div class="dp-f wide"><span>Name</span><b>${esc(name.toUpperCase())}</b></div>
           <div class="dp-f"><span>Passport No.</span><b class="red">${passNo(o.email)}</b></div>
           <div class="dp-f"><span>Nationality</span><b>WORLD TRAVELLER</b></div>
-          <div class="dp-f"><span>Date of issue</span><b>${fmtDate(o.created_at)}</b></div>
           <div class="dp-f"><span>Travelling since</span><b>${esc(sm.first)}</b></div>
-          <div class="dp-f"><span>Favourite country</span><b>${sm.fav ? flag(sm.fav) + ' ' + esc(cname(sm.fav)) : '—'}</b></div>
           <div class="dp-f"><span>Latest stamp</span><b>${latest[0] ? flag(latest[0].country_code) + ' ' + esc(latest[0].city) : '—'}</b></div>
-          <div class="dp-f wide"><span>Traveller type</span><b class="rank">${tt.arch.e}${tt.vibe.e} ${esc(tt.name)}</b></div>
+          <div class="dp-f wide"><span>Favourite countries ⭐</span><b class="favs">${favs().length ? favs().map((c) => `${flag(c)} ${esc(cname(c))}`).join(' · ') : '<small>Tap ☆ on a country card to star up to 3</small>'}</b></div>
         </div>
         <div class="dp-ghost" aria-hidden="true">${esc(initials(name))}</div>
       </div>
@@ -695,18 +694,47 @@ function renderHome() {
       <div class="map-wrap"><div class="map-card home-map" id="homeMap"><p class="empty" style="color:#9fb0cd;padding:30px;text-align:center">Loading world map… 🌍</p></div>
         <div class="map-zoom"><button data-act="mz" data-k="1.6" aria-label="Zoom in">＋</button><button data-act="mz" data-k="0.625" aria-label="Zoom out">−</button><button data-act="mz" data-k="0" aria-label="Reset map">⟲</button></div></div>
     </div>
-    <div class="section">
-      <h3 class="h-title" style="font-size:1.05rem">🎭 My Traveller Type</h3>
-      ${typeCardHTML(tt)}
-      <div class="sum-story paper"><h4>📝 Traveller summary</h4><p>${travellerSummary(esc(name), tt, sm)}</p></div>
-    </div>
     ${ng ? `<div class="next-card"><b>Next reward:</b> ${ng.ico} ${esc(ng.t)} — ${esc(ng.d)}<div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (st[ng.k] / ng.n) * 100).toFixed(0)}%"></div></div><small style="color:#9fb0cd">${st[ng.k]} / ${ng.n}</small></div>` : ''}
-    <div class="section">
-      <h3 class="h-title" style="font-size:1.05rem">🃏 Traveller type cards</h3>
-      ${deckHTML(tt)}
-    </div>
   </div>`;
   homeMap(codes, byCountry);
+}
+
+/* v2.4.0 favourites: up to 3 starred countries per member */
+const favs = () => { try { return JSON.parse(S.owner?.favs || '[]'); } catch { return []; } };
+const isFav = (c) => favs().includes(c);
+async function toggleFav(code, btn) {
+  let f = favs();
+  if (f.includes(code)) f = f.filter((x) => x !== code);
+  else { if (f.length >= 3) return toast('You can star up to 3 favourite countries. Remove one first.', true); f.push(code); }
+  await busy(btn, async () => {
+    const r = await api('/profile', { method: 'PUT', body: { email: S.viewEmail, favs: f } });
+    S.owner.favs = JSON.stringify(r.favs); toast(r.favs.includes(code) ? `⭐ ${cname(code)} is a favourite` : `Removed ${cname(code)} from favourites`);
+    if (!$('#modal').classList.contains('hidden') && $('#modalCard .bigcard')) openCountryCard(code);
+    render();
+  });
+}
+const favBtn = (code, cls = '') => `<button type="button" class="fav-btn ${isFav(code) ? 'on' : ''} ${cls}" data-act="fav" data-code="${code}" title="${isFav(code) ? 'Remove favourite' : 'Star as favourite (max 3)'}" aria-pressed="${isFav(code)}">${isFav(code) ? '★' : '☆'}</button>`;
+
+/* v2.4.0 Welcome 2027: a little plane tows a banner across Home (until end of January 2027) */
+function newYearBanner() {
+  const now = new Date(); let hide = false; try { hide = localStorage.getItem('tp_ny2027') === '1'; } catch {}
+  if (hide || now < new Date('2026-12-20T00:00:00') || now > new Date('2027-01-31T23:59:59')) return '';
+  const fw = [[12, 30, '#ffd166'], [78, 22, '#ff6b9a'], [50, 14, '#8be9fd'], [90, 55, '#b8f28a']].map(([x, y, c], i) => `<span class="fw" style="left:${x}%;top:${y}%;--c:${c};animation-delay:${i * .7}s"></span>`).join('');
+  return `<div class="ny-banner" role="img" aria-label="Welcome 2027, Happy New Year">${fw}
+    <div class="ny-fly"><svg viewBox="0 0 330 70" class="ny-svg">
+      <path d="M118 35 C100 33 96 33 84 34" stroke="#f6e7c1" stroke-width="1.6" fill="none" stroke-dasharray="3 3"/>
+      <path class="ny-flag" d="M4 14 H82 Q78 35 82 56 H4 Q10 35 4 14Z" fill="#c1121f" stroke="#7a0c10" stroke-width="2"/>
+      <text x="43" y="32" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="700" font-size="13" fill="#ffe8a3">Welcome</text>
+      <text x="43" y="49" text-anchor="middle" font-family="'Baloo 2',sans-serif" font-weight="800" font-size="17" fill="#fff">2027 ✨</text>
+      <g transform="translate(120 12)">
+        <path d="M6 22 Q4 14 16 12 L70 10 Q92 10 98 22 Q92 34 70 34 L16 32 Q4 30 6 22Z" fill="#f4f1ea" stroke="#1f1a2e" stroke-width="2"/>
+        <path d="M70 10 Q92 10 98 22 L80 22 Q76 14 70 10Z" fill="#c1121f"/>
+        <circle cx="34" cy="20" r="3.4" fill="#8ecae6" stroke="#1f1a2e" stroke-width="1.2"/><circle cx="46" cy="20" r="3.4" fill="#8ecae6" stroke="#1f1a2e" stroke-width="1.2"/><circle cx="58" cy="20" r="3.4" fill="#8ecae6" stroke="#1f1a2e" stroke-width="1.2"/>
+        <path d="M44 22 L30 44 L44 42 L60 24Z" fill="#c1121f" stroke="#1f1a2e" stroke-width="1.6"/><path d="M14 13 L6 0 L16 1 L26 12Z" fill="#c1121f" stroke="#1f1a2e" stroke-width="1.6"/>
+        <g class="ny-prop" style="transform-origin:100px 22px"><ellipse cx="100" cy="22" rx="2.2" ry="12" fill="#1f1a2e" opacity=".75"/></g>
+      </g></svg></div>
+    <div class="ny-text"><b>Happy New Year 2027! 🎆</b><span>Selamat Tahun Baru: more stamps, more hikes, more memories.</span></div>
+    <button class="ny-x" data-act="ny-hide" aria-label="Hide new year banner">×</button></div>`;
 }
 
 /* ---------- Passport flip-book ---------- */
@@ -736,7 +764,7 @@ function pageHTML(pg, i, total) {
   const c = S.cByCode[pg.code] || { name: pg.code, continent: '' };
   return `${globeWM}<div class="pg-head"><span class="flag">${flag(pg.code)}</span>
       <div><h2>${esc(c.name)}</h2><div class="meta">${esc(CONT[c.continent] || '')} · ${pg.stamps.length} place${pg.stamps.length > 1 ? 's' : ''}</div></div>
-      <div class="tools"><button class="btn btn-ghost btn-sm" data-act="ccard" data-code="${esc(pg.code)}" title="Country card">🃏</button><button class="btn btn-ghost btn-sm" data-act="add-stamp" data-code="${esc(pg.code)}" title="Add a place in ${esc(c.name)}">+ Place</button>
+      <div class="tools">${favBtn(pg.code, 'btn btn-ghost btn-sm')}<button class="btn btn-ghost btn-sm" data-act="ccard" data-code="${esc(pg.code)}" title="Country card">🃏</button><button class="btn btn-ghost btn-sm" data-act="add-stamp" data-code="${esc(pg.code)}" title="Add a place in ${esc(c.name)}">+ Place</button>
       <button class="btn btn-danger btn-sm" data-act="del-country" data-code="${esc(pg.code)}" title="Remove this country page">🗑</button></div></div>
     <div class="pg-sub"><span>ENTRY · ${esc(pg.code)}</span><span>${esc(sortYears([...new Set(pg.stamps.flatMap((s) => s.years))]).slice(-3).join(' · '))}</span></div>
     <div class="cmap" id="cmap-${esc(pg.code)}"><div class="cmap-load">🗺️ Drawing ${esc(c.name)}…</div></div>
@@ -992,7 +1020,7 @@ function openAccount() {
     <button class="btn btn-ghost" data-act="change-pw">🔐 Change password</button>
     ${S.me.role === 'admin' ? '<button class="btn btn-ghost" data-act="preview-visitor">👁 Preview as visitor</button>' : ''}
     <button class="btn btn-danger" data-act="logout">Log out</button></div>
-    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v2.3.2</p>`);
+    <p class="hint" style="margin-top:20px">My Travel Passport · Developed by MohdRiduan · v2.4.0</p>`);
 }
 function openNameForm(email) {
   const u = email === S.me.email ? S.me : S.members.find((m) => m.email === email) || S.owner;
@@ -1194,7 +1222,7 @@ function renderCards() {
     <div class="ccard-grid">${list.map((c, i) => {
       const { F, n, rar } = cardData(c.code);
       return `<button class="ccard r-${rar[0]}" data-act="ccard" data-code="${c.code}" style="--d:${Math.min(i, 24) * 0.03}s">
-        <span class="ccd-top"><b>${esc(c.name)}</b><span class="ccd-hp">${n ? n + '📍' : ''}</span><span class="ccd-type" title="${esc(F.type || '')}">${F.te || '🌍'}</span></span>
+        <span class="ccd-top">${isFav(c.code) ? '<span class="ccd-star">★</span>' : ''}<b>${esc(c.name)}</b><span class="ccd-hp">${n ? n + '📍' : ''}</span><span class="ccd-type" title="${esc(F.type || '')}">${F.te || '🌍'}</span></span>
         <span class="ccd-art">${ccArt(c.code, 160, 100)}<span class="ccd-flag">${flag(c.code)}</span></span>
         <span class="ccd-meta">${esc(F.type || '')} · ${esc(CONT[c.continent] || '')}</span>
         <span class="ccd-rar">${rar[2]} ${rar[1]}</span>
@@ -1212,7 +1240,7 @@ function openCountryCard(code) {
   const idx = S.catalog.countries.findIndex((x) => x.code === code) + 1;
   openModal(`<div class="bigcard r-${rar[0]}">
     <div class="bc-top"><span class="bc-stage">${esc(F.sub || CONT[c.continent] || '')}</span><b>${esc(c.name)}</b><span class="bc-hp">${n ? `<small>PLACES</small>${n}` : '<small>NOT YET</small>—'}</span><span class="bc-type">${F.te || '🌍'}</span></div>
-    <div class="bc-art">${ccArt(code, 320, 190)}<span class="bc-flag">${flag(code)}</span>${n ? '' : '<span class="bc-lock">NOT YET VISITED</span>'}</div>
+    <div class="bc-art">${ccArt(code, 320, 190)}${favBtn(code, 'bc-star')}<span class="bc-flag">${flag(code)}</span>${n ? '' : '<span class="bc-lock">NOT YET VISITED</span>'}</div>
     <div class="bc-strip">${esc(F.type || '')} type · ${esc(F.dem ? F.dem + ' · ' : '')}${esc(CONT[c.continent] || '')}</div>
     <div class="bc-moves">
       <div class="mv"><span class="mv-i">🏛️</span><span class="mv-n">Capital</span><span class="mv-v">${esc(F.cap || '—')}</span></div>
@@ -1355,6 +1383,8 @@ document.addEventListener('click', async (e) => {
   switch (a) {
     case 'close': closeModal(); break;
     case 'pick-buddy': $$('.buddy-pick .bp').forEach((b) => b.classList.toggle('on', b === el)); $('#nmBuddy').value = el.dataset.k; break;
+    case 'fav': await toggleFav(el.dataset.code, el); break;
+    case 'ny-hide': try { localStorage.setItem('tp_ny2027', '1'); } catch {} el.closest('.ny-banner')?.remove(); break;
     case 'preview-visitor': previewAsVisitor(); break;
     case 'exit-preview': exitPreview(); break;
     case 'open-country': { const n = pages().findIndex((p) => p.code === el.dataset.code); S.page = Math.max(0, n); go('passport'); break; }
